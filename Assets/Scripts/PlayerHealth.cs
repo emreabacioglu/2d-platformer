@@ -1,15 +1,13 @@
 using System.Collections;
 using UnityEngine;
 
-// Oyuncunun canı. Hasar alınca geri itilme + yanıp sönme.
-// Can bitince: kontroller kapanır, "Die" animasyonu oynar, deathDelay saniye sonra başta yeniden doğar.
 public class PlayerHealth : MonoBehaviour
 {
     public int maxHealth = 3;
     public float invincibleTime = 1f;
     public float knockbackForce = 6f;
-    public float deathDelay = 1.5f;        // Ölüm animasyonu ne kadar görünsün
-    public Transform respawnPoint;         // Boş bırakılırsa başlangıç konumu kullanılır
+    public float deathDelay = 1.5f;
+    public Transform respawnPoint;
 
     public int CurrentHealth { get; private set; }
     public bool IsDead { get; private set; }
@@ -65,7 +63,6 @@ public class PlayerHealth : MonoBehaviour
         Respawn();
     }
 
-    // KillZone da bunu çağırır (düşünce direkt başa dön)
     public void Respawn()
     {
         StopAllCoroutines();
@@ -76,7 +73,6 @@ public class PlayerHealth : MonoBehaviour
         if (sr != null) sr.enabled = true;
         if (controller != null) controller.SetControls(true);
 
-        // Animator'ı baştan başlat: varsayılan duruma (Idle) döner, geçiş çizmeye gerek yok
         if (animator != null) { animator.Rebind(); animator.Update(0f); }
 
         StartCoroutine(Invincibility());

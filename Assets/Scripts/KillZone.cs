@@ -1,6 +1,5 @@
 using UnityEngine;
 
-// Haritanın altına geniş bir BoxCollider2D (IsTrigger) koy; oyuncu düşerse yeniden doğar.
 [RequireComponent(typeof(Collider2D))]
 public class KillZone : MonoBehaviour
 {

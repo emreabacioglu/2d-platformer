@@ -1,14 +1,9 @@
 using UnityEngine;
 
-// Köpekbalığı (Treasure Hunters > Fierce Tooth): iki nokta arasında yerde ileri geri koşar.
-// Oyuncu yaklaşınca hızlanır (saldırı).
-// Oyuncuya yandan değerse hasar verir; oyuncu üstten basarsa köpekbalığı ölür.
-// Gerekli: Collider2D (IsTrigger işaretli) + SpriteRenderer + Animator (opsiyonel).
-// Rigidbody2D eklersen Body Type = Kinematic yap.
 public class SharkEnemy : MonoBehaviour
 {
     [Header("Devriye")]
-    public Transform pointA;               // Boş bırakılırsa başlangıçtan patrolDistance kadar sola/sağa gider
+    public Transform pointA;
     public Transform pointB;
     public float patrolDistance = 4f;
     public float speed = 1.5f;
@@ -16,10 +11,10 @@ public class SharkEnemy : MonoBehaviour
     public float chaseRange = 3f;
     public float chaseSpeed = 3f;
     [Tooltip("Sprite varsayılan olarak sağa bakıyorsa işaretle")]
-    public bool spriteFacesRight = false;   // Fierce Tooth sprite'ı sola bakıyor
+    public bool spriteFacesRight = false;
 
     [Header("Salınım efekti")]
-    public float bobAmplitude = 0f;        // Yukarı-aşağı salınım (yerde yürüdüğü için 0)
+    public float bobAmplitude = 0f;
     public float bobFrequency = 2f;
 
     [Header("Hasar")]
@@ -47,7 +42,7 @@ public class SharkEnemy : MonoBehaviour
         b = pointB != null ? (Vector2)pointB.position : p + Vector2.right * patrolDistance;
         target = b;
         baseY = p.y;
-        var pc = FindFirstObjectByType<PlayerController>();
+        var pc = FindAnyObjectByType<PlayerController>();
         if (pc != null) player = pc.transform;
     }
 

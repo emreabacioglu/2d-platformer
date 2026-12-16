@@ -3,8 +3,6 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-// Oyuncu: sağa/sola yürüme, zıplama, animasyon parametreleri, yön çevirme.
-// Gerekli: Rigidbody2D + Collider2D (CapsuleCollider2D önerilir) + Animator (opsiyonel).
 [RequireComponent(typeof(Rigidbody2D))]
 public class PlayerController : MonoBehaviour
 {
@@ -17,12 +15,12 @@ public class PlayerController : MonoBehaviour
     public float jumpBufferTime = 0.1f;
 
     [Header("Zemin Kontrolü")]
-    public Transform groundCheck;          // Karakterin ayaklarının altına boş bir obje koy
+    public Transform groundCheck;
     public float groundCheckRadius = 0.15f;
-    public LayerMask groundLayer;          // Tilemap'in layer'ı (ör. "Ground")
+    public LayerMask groundLayer;
 
     [Header("Animasyon")]
-    public Animator animator;              // Boş bırakılırsa otomatik bulunur
+    public Animator animator;
 
     Rigidbody2D rb;
     SpriteRenderer sr;
@@ -62,11 +60,9 @@ public class PlayerController : MonoBehaviour
             coyoteCounter = 0f;
         }
 
-        // Tuş bırakılınca kısa zıplama
         if (ReadJumpReleased() && rb.linearVelocity.y > 0f)
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * 0.5f);
 
-        // Yön çevirme
         if (sr != null && inputX != 0) sr.flipX = inputX < 0;
 
         if (animator != null)
@@ -81,17 +77,14 @@ public class PlayerController : MonoBehaviour
     {
         isGrounded = groundCheck != null &&
                      Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
-        // Hasar alınca kısa süre kontrol kapalı: geri itilme (knockback) bozulmasın
         if (controlsEnabled)
             rb.linearVelocity = new Vector2(inputX * moveSpeed, rb.linearVelocity.y);
     }
 
     public void SetControls(bool enabled) => controlsEnabled = enabled;
 
-    // Düşmana üstten basınca küçük sekme için
     public void Bounce(float force) => rb.linearVelocity = new Vector2(rb.linearVelocity.x, force);
 
-    // ---- Girdi (hem yeni Input System hem eski Input Manager ile çalışır) ----
     float ReadHorizontal()
     {
 #if ENABLE_INPUT_SYSTEM

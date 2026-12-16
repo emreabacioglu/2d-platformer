@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// Basit yumuşak kamera takibi. Main Camera'ya ekle, Target'a oyuncuyu sürükle.
-// (Cinemachine kullanıyorsanız bu scripte gerek yok.)
 public class CameraFollow : MonoBehaviour
 {
     public Transform target;
