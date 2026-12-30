@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0e25daa88160db4e8d47f7b8432e433, type: 3}
+  m_Name: SoundLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::SoundLibrary
+  music: {fileID: 8300000, guid: c1872093f012b3f4d80dbc6cd7305a2f, type: 3}
+  musicVolume: 0.3
+  jump:
+    clips:
+    - {fileID: 8300000, guid: 6700f2255eaa89d4fb2681f08e58398d, type: 3}
+    volume: 0.6
+  swing:
+    clips:
+    - {fileID: 8300000, guid: eac11170ad6282b4fa34eb0de2bea0c2, type: 3}
+    - {fileID: 8300000, guid: 45d2bc282f80bf246bb2de1691c37b5e, type: 3}
+    - {fileID: 8300000, guid: 714d3dc30f0ec744b945b7e0383acd88, type: 3}
+    - {fileID: 8300000, guid: e1e049b8c3061a145913cb3f7a800a3e, type: 3}
+    - {fileID: 8300000, guid: 4c96d4d0add36fa4daa20fd608dab085, type: 3}
+    - {fileID: 8300000, guid: 33016e21a9f1c5940a9fc7643e302956, type: 3}
+    - {fileID: 8300000, guid: f269c680c4f0e384bb6b75e5aeddf880, type: 3}
+    - {fileID: 8300000, guid: fcd0b29bdb0cfd44398657c8a40659df, type: 3}
+    - {fileID: 8300000, guid: fd500ae4fa391ab40b7d950b3cd6e571, type: 3}
+    - {fileID: 8300000, guid: 474c49e58a2c86f4eb52b8a4aa3fe175, type: 3}
+    - {fileID: 8300000, guid: 1ff778a4590f99945a1af6e0e7fbd19c, type: 3}
+    - {fileID: 8300000, guid: 4257a63ae3ea9324aac1cc043a62a04e, type: 3}
+    - {fileID: 8300000, guid: e114f95bd92c414479de9fd8c9458eab, type: 3}
+    volume: 0.6
+  stomp:
+    clips:
+    - {fileID: 8300000, guid: b10e8bc34cd19e047936c1a26e8a4f00, type: 3}
+    volume: 0.6
+  hurt:
+    clips:
+    - {fileID: 8300000, guid: 0baab1e6c01b83c4fbdc1473dfb2dae3, type: 3}
+    - {fileID: 8300000, guid: e705d809433514040807dc633fb18f58, type: 3}
+    - {fileID: 8300000, guid: e9d2d93b06f458c4ead70d11a2a3d60a, type: 3}
+    volume: 0.9
+  heal:
+    clips:
+    - {fileID: 8300000, guid: ce051f32d94f60e46a27238f8f9a0f7c, type: 3}
+    volume: 0.6
+  sharkDash:
+    clips:
+    - {fileID: 8300000, guid: fb2a5750fd18d5043a0bbbf2c865a5f1, type: 3}
+    volume: 0.6
+  crabShoot:
+    clips:
+    - {fileID: 8300000, guid: 1e8be815772194948ba93448d46b5e51, type: 3}
+    volume: 0.6

@@ -47,6 +47,7 @@ public class PlayerHealth : MonoBehaviour
         if (invincible || IsDead) return false;
         CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
         Debug.Log($"Oyuncu hasar aldı, can: {CurrentHealth}");
+        GameAudio.Play(GameAudio.Library?.hurt);
         Damaged?.Invoke();
 
         if (CurrentHealth <= 0)

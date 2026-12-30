@@ -95,6 +95,7 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             jumpBufferCounter = 0f;
             coyoteCounter = 0f;
+            GameAudio.Play(GameAudio.Library?.jump);
         }
 
         if (ReadJumpReleased() && rb.linearVelocity.y > 0f)
@@ -146,6 +147,7 @@ public class PlayerController : MonoBehaviour
         hitThisSwing.Clear();
         comboTimer = attackDuration + comboResetTime;
         if (animator != null) animator.Play(states[comboStep], 0, 0f);
+        GameAudio.Play(GameAudio.Library?.swing);
     }
 
     Vector2 AttackCenter()
