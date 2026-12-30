@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Oda temizlenince beliren sandık. Başta görünmez ve dokunulamaz; WaveManager Appear() ile çıkarır.
-/// Oyuncu dokununca açılır, şimdilik bir şey vermez ve çıkış kapısını açar.
+/// Oyuncu dokununca açılır, kalkanı yoksa kalkan verir ve çıkış kapısını açar.
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D))]
 public class Chest : MonoBehaviour
@@ -16,6 +16,10 @@ public class Chest : MonoBehaviour
     public Door exitDoor;
     [Tooltip("Belirirken büyüyerek gelme süresi")]
     public float appearTime = 0.35f;
+
+    [Tooltip("Açılınca oyuncuya kalkan verir (kalkanı zaten varsa vermez)")]
+    public bool givesShield = true;
+    public string shieldMessage = "Blocks one hit, then returns in 30 seconds!";
 
     SpriteRenderer sr;
     BoxCollider2D box;
@@ -36,6 +40,7 @@ public class Chest : MonoBehaviour
     {
         if (appeared) return;
         appeared = true;
+        GameSounds.Play(GameSounds.Library?.chestAppear);
         sr.enabled = true;
         EffectBurst.Play(transform.position, new Color(1f, 0.8f, 0.2f), 30, 4f, gravity: -0.3f, radius: 0.4f);
         EffectBurst.Play(transform.position, Color.white, 16, 3f, gravity: 0f);
@@ -63,12 +68,15 @@ public class Chest : MonoBehaviour
 
     void TryOpen(Collider2D other)
     {
-        if (opened || other.GetComponentInParent<PlayerHealth>() == null) return;
+        if (opened) return;
+        var player = other.GetComponentInParent<PlayerHealth>();
+        if (player == null) return;
         opened = true;
-        StartCoroutine(PlayOpen());
+        GameSounds.Play(GameSounds.Library?.chestOpen);
+        StartCoroutine(PlayOpen(player));
     }
 
-    IEnumerator PlayOpen()
+    IEnumerator PlayOpen(PlayerHealth player)
     {
         if (openSprites != null)
         {
@@ -78,6 +86,38 @@ public class Chest : MonoBehaviour
                 yield return new WaitForSeconds(frameTime);
             }
         }
+        // Kapı kalkandan sonra açılır ki oyuncu onu almadan çıkamasın.
+        if (givesShield && !RunState.Instance.HasShield) yield return GiveShield(player);
         if (exitDoor != null) exitDoor.Open();
+    }
+
+    // Kalkan sandıktan yükselir, kısa süre bekler ve oyuncuya uçar.
+    IEnumerator GiveShield(PlayerHealth player)
+    {
+        const float riseTime = 0.5f, holdTime = 0.4f, flyTime = 0.35f;
+        var icon = new GameObject("Shield Pickup").AddComponent<SpriteRenderer>();
+        icon.sprite = PlayerShield.Icon;
+        icon.sortingOrder = 6;
+        var bottom = transform.position;
+        var top = bottom + Vector3.up;
+        for (float t = 0f; t < riseTime + holdTime; t += Time.deltaTime)
+        {
+            float left = 1f - Mathf.Clamp01(t / riseTime);
+            icon.transform.position = Vector3.Lerp(top, bottom, left * left);
+            icon.transform.localScale = Vector3.one * (1f - left * left);
+            yield return null;
+        }
+        for (float t = 0f; t < flyTime; t += Time.deltaTime)
+        {
+            float k = t / flyTime;
+            icon.transform.position = Vector3.Lerp(top, player.transform.position, k * k);
+            yield return null;
+        }
+        Destroy(icon.gameObject);
+
+        player.GainShield();
+        EffectBurst.Play(player.transform.position, new Color(0.45f, 0.85f, 1f), 24, 3f, gravity: -0.3f, radius: 0.4f);
+        var ui = FindAnyObjectByType<GameUi>();
+        if (ui != null) ui.ShowMessage(shieldMessage, PlayerShield.Icon);
     }
 }

@@ -49,10 +49,26 @@ MonoBehaviour:
     - {fileID: 8300000, guid: e705d809433514040807dc633fb18f58, type: 3}
     - {fileID: 8300000, guid: e9d2d93b06f458c4ead70d11a2a3d60a, type: 3}
     volume: 0.9
+  playerDeath:
+    clips:
+    - {fileID: 8300000, guid: 5c5fa965ba836b34fab9de8b6871d0d7, type: 3}
+    volume: 0.6
   heal:
     clips:
     - {fileID: 8300000, guid: ce051f32d94f60e46a27238f8f9a0f7c, type: 3}
     volume: 0.6
+  shieldGain:
+    clips:
+    - {fileID: 8300000, guid: 340e89f5351341b6b7193d0daaaa972a, type: 3}
+    volume: 0.6
+  shieldBreak:
+    clips:
+    - {fileID: 8300000, guid: d33f71551d2b401799cd15aab640739f, type: 3}
+    volume: 0.7
+  shieldReady:
+    clips:
+    - {fileID: 8300000, guid: d4b2f47438324d77b0b6fe7597a76787, type: 3}
+    volume: 0.5
   sharkDash:
     clips:
     - {fileID: 8300000, guid: fb2a5750fd18d5043a0bbbf2c865a5f1, type: 3}
@@ -61,3 +77,44 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 1e8be815772194948ba93448d46b5e51, type: 3}
     volume: 0.6
+  enemySpawn:
+    clips:
+    - {fileID: 8300000, guid: d4937c547993b8449bad7c76c50a6058, type: 3}
+    volume: 0.35
+  enemyDeath:
+    clips:
+    - {fileID: 8300000, guid: cdd5d5a24fa981343accc5387dc7abed, type: 3}
+    - {fileID: 8300000, guid: 03ed024866a829041babeee2e3bdb57b, type: 3}
+    volume: 0.8
+  projectileBreak:
+    clips:
+    - {fileID: 8300000, guid: dacd4a8831406224b8f35f4f32811d62, type: 3}
+    volume: 0.4
+  waveStart:
+    clips:
+    - {fileID: 8300000, guid: cfcebe4b85c599044aed3450b85b79ec, type: 3}
+    volume: 0.5
+  skullCollect:
+    clips:
+    - {fileID: 8300000, guid: 4640a9335069ce4499248fce3898aef4, type: 3}
+    volume: 0.6
+  chestAppear:
+    clips:
+    - {fileID: 8300000, guid: c7f0f8b4fbbb09a4d88ee68fc5fa8b2d, type: 3}
+    volume: 0.5
+  chestOpen:
+    clips:
+    - {fileID: 8300000, guid: 06c17070e17179d4fb9f32814bea76c6, type: 3}
+    volume: 0.6
+  door:
+    clips:
+    - {fileID: 8300000, guid: 0d4555632f76a8b4598209abdee4e5cd, type: 3}
+    volume: 0.8
+  cannonShoot:
+    clips:
+    - {fileID: 8300000, guid: 60754c5b69aa2244c836bc2a562aa033, type: 3}
+    volume: 0.6
+  cannonLand:
+    clips:
+    - {fileID: 8300000, guid: dd97113ba7c5d184093dc03b36f0a0d7, type: 3}
+    volume: 0.9

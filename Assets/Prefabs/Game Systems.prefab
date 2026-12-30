@@ -104,6 +104,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: c79656c5495b848c6adebc4b8ff9db1f, type: 3}
   - {fileID: 21300000, guid: ea94c520b65fc4d3682834f2690f3369, type: 3}
   potionIcon: {fileID: 21300000, guid: 818f0bf5c13f740588e82842f971b5dd, type: 3}
+  potionMessage: Fallen enemies can drop health potions!
 --- !u!114 &5400000000000008
 MonoBehaviour:
   m_ObjectHideFlags: 0

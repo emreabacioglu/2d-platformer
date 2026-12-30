@@ -13,7 +13,7 @@ public class MainMenu : MonoBehaviour
 {
     [Tooltip("Tabelada yazan oyun adı (yalnızca harf ve rakam)")]
     public string title = "Treasure Island";
-    [Tooltip("Play'e basınca yüklenen sahne (Assets/Scenes içindeki adı)")]
+    [Tooltip("Zorluk seçilince yüklenen sahne (Assets/Scenes içindeki adı)")]
     public string levelScene = "Level1";
 
     [Header("Sesler (boş bırakılan efektler kodla üretilir, boş müzik çalmaz)")]
@@ -44,15 +44,15 @@ public class MainMenu : MonoBehaviour
     static readonly Vector2 Left = new Vector2(0f, 0.5f);
 
     RectTransform canvas, sign, panel;
-    CanvasGroup buttonGroup, panelGroup;
-    MenuButton[] buttons;
+    CanvasGroup buttonGroup, difficultyGroup, panelGroup;
+    MenuButton[] buttons, difficultyButtons;
     Slider musicSlider, sfxSlider;
     PixelText musicLabel, sfxLabel;
     Image shade;
     MenuOcean ocean;
     GameObject lastSelected;
     float nextSliderSound;
-    bool optionsOpen, busy, muteSelect;
+    bool optionsOpen, difficultyOpen, busy, muteSelect;
 
     void Start()
     {
@@ -98,6 +98,7 @@ public class MainMenu : MonoBehaviour
         bool back = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame
             || Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame;
         if (back && optionsOpen) CloseOptions();
+        else if (back && difficultyOpen) CloseDifficulty();
     }
 
     // ---- Akış ----
@@ -108,15 +109,45 @@ public class MainMenu : MonoBehaviour
         yield return new WaitForSecondsRealtime(0.3f);
         StartCoroutine(Slide(sign, new Vector2(0f, TitleY), 0.55f, true));
         yield return new WaitForSecondsRealtime(0.35f);
-        yield return SlideButtons(true);
+        yield return SlideButtons(buttons, true);
         busy = false;
         SetActive(buttonGroup, true);
         Select(buttons[0].gameObject);
     }
 
-    void Play()
+    void OpenDifficulty()
     {
         if (busy) return;
+        GameAudio.PlaySfx(clickSound);
+        StartCoroutine(SwitchDifficulty(true));
+    }
+
+    void CloseDifficulty()
+    {
+        if (busy) return;
+        GameAudio.PlaySfx(clickSound);
+        StartCoroutine(SwitchDifficulty(false));
+    }
+
+    // Ana düğmelerle zorluk düğmeleri yer değiştirir.
+    IEnumerator SwitchDifficulty(bool open)
+    {
+        busy = true;
+        SetActive(buttonGroup, false);
+        SetActive(difficultyGroup, false);
+        yield return SlideButtons(open ? buttons : difficultyButtons, false);
+        yield return SlideButtons(open ? difficultyButtons : buttons, true);
+        difficultyOpen = open;
+        busy = false;
+        SetActive(open ? difficultyGroup : buttonGroup, true);
+        // Son seçilen zorluk işaretli gelir.
+        Select(open ? difficultyButtons[Difficulty.IsEasy ? 0 : 1].gameObject : buttons[0].gameObject);
+    }
+
+    void Play(bool easy)
+    {
+        if (busy) return;
+        Difficulty.IsEasy = easy;
         GameAudio.PlaySfx(clickSound);
         StartCoroutine(Depart());
     }
@@ -124,8 +155,8 @@ public class MainMenu : MonoBehaviour
     IEnumerator Depart()
     {
         busy = true;
-        SetActive(buttonGroup, false);
-        StartCoroutine(SlideButtons(false));
+        SetActive(difficultyGroup, false);
+        StartCoroutine(SlideButtons(difficultyButtons, false));
         StartCoroutine(Slide(sign, new Vector2(0f, TitleHiddenY), 0.45f, false));
         yield return ocean.Sail();
         GameAudio.FadeOut(1.2f);
@@ -156,14 +187,14 @@ public class MainMenu : MonoBehaviour
         if (open)
         {
             StartCoroutine(Slide(sign, new Vector2(0f, TitleHiddenY), 0.35f, false));
-            yield return SlideButtons(false);
+            yield return SlideButtons(buttons, false);
             yield return Slide(panel, Vector2.zero, 0.45f, true);
         }
         else
         {
             yield return Slide(panel, new Vector2(0f, PanelHiddenY), 0.35f, false);
             StartCoroutine(Slide(sign, new Vector2(0f, TitleY), 0.45f, true));
-            yield return SlideButtons(true);
+            yield return SlideButtons(buttons, true);
         }
         optionsOpen = open;
         busy = false;
@@ -200,7 +231,7 @@ public class MainMenu : MonoBehaviour
 
     // ---- Animasyon ----
 
-    IEnumerator SlideButtons(bool show)
+    IEnumerator SlideButtons(MenuButton[] buttons, bool show)
     {
         for (int i = 0; i < buttons.Length; i++)
         {
@@ -286,9 +317,19 @@ public class MainMenu : MonoBehaviour
         SetActive(buttonGroup, false);
         buttons = new[]
         {
-            AddButton(layer, 150f, "Play", Play),
+            AddButton(layer, 150f, "Play", OpenDifficulty),
             AddButton(layer, 42f, "Options", OpenOptions),
             AddButton(layer, -66f, "Quit", Quit)
+        };
+
+        layer = Layer("Difficulty Buttons", canvas);
+        difficultyGroup = layer.gameObject.AddComponent<CanvasGroup>();
+        SetActive(difficultyGroup, false);
+        difficultyButtons = new[]
+        {
+            AddButton(layer, 150f, "Easy", () => Play(true)),
+            AddButton(layer, 42f, "Hard", () => Play(false)),
+            AddButton(layer, -66f, "Back", CloseDifficulty)
         };
     }
 

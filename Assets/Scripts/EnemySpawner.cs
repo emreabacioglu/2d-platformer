@@ -43,6 +43,7 @@ public class EnemySpawner : MonoBehaviour
             yield return new WaitForSeconds(0.15f);
         }
         Instantiate(prefab, position, Quaternion.identity);
+        GameSounds.Play(GameSounds.Library?.enemySpawn);
         EffectBurst.Play(position, spawnColor, 20, 4f, gravity: 0f);
     }
 

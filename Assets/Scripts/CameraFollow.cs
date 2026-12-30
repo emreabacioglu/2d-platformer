@@ -25,7 +25,21 @@ public class CameraFollow : MonoBehaviour
     BoxCollider2D leftWallBox;
     bool following;
 
+    static CameraFollow current;
+    Vector3 shakeOffset;
+    float shakeAmount, shakeDuration, shakeTimer;
+
     const float LeftWallWidth = 1f;
+
+    /// <summary>Sahnedeki kamerayı kısa süre sarsar; sarsıntı giderek azalır.</summary>
+    public static void Shake(float amount, float duration)
+    {
+        if (current == null || amount <= 0f || duration <= 0f) return;
+        current.shakeAmount = amount;
+        current.shakeDuration = current.shakeTimer = duration;
+    }
+
+    void OnEnable() => current = this;
 
     void Start()
     {
@@ -34,6 +48,26 @@ public class CameraFollow : MonoBehaviour
     }
 
     void LateUpdate()
+    {
+        // Takip, sarsıntısız konumdan hesaplanır; sarsıntı en son eklenir.
+        transform.position -= shakeOffset;
+        shakeOffset = Vector3.zero;
+        // Oyun donmuşken SmoothDamp sıfıra bölüp kamerayı bozabilir.
+        if (Time.deltaTime > 0f) Follow();
+        ApplyShake();
+        if (following && leftWall != null) PlaceLeftWall();
+    }
+
+    // Vuruş anındaki kısa donma sırasında da sarsılması için gerçek zamanı kullanır.
+    void ApplyShake()
+    {
+        if (shakeTimer <= 0f) return;
+        shakeOffset = Random.insideUnitCircle * (shakeAmount * shakeTimer / shakeDuration);
+        transform.position += shakeOffset;
+        shakeTimer -= Time.unscaledDeltaTime;
+    }
+
+    void Follow()
     {
         if (target == null) return;
         if (oneWay)
@@ -66,8 +100,6 @@ public class CameraFollow : MonoBehaviour
         float newX = Mathf.SmoothDamp(transform.position.x, x, ref velocity.x, smoothTime);
         // Kamera asla sola dönmez.
         transform.position = new Vector3(Mathf.Max(newX, transform.position.x), transform.position.y, transform.position.z);
-
-        if (leftWall != null) PlaceLeftWall();
     }
 
     // Duvar kameranın çocuğu; takip başlayana kadar kapalı durur.
@@ -88,7 +120,7 @@ public class CameraFollow : MonoBehaviour
         float halfHeight = cam.orthographicSize;
         float halfWidth = halfHeight * cam.aspect;
         leftWallBox.size = new Vector2(LeftWallWidth, halfHeight * 2f + 4f);
-        // Duvarın sağ kenarı ekranın sol kenarında; z, 2D dünyanın düzleminde.
-        leftWall.transform.localPosition = new Vector3(-halfWidth - LeftWallWidth / 2f, 0f, -transform.position.z);
+        // Duvarın sağ kenarı ekranın sol kenarında; z, 2D dünyanın düzleminde. Sarsıntı duvarı oynatmaz.
+        leftWall.transform.localPosition = new Vector3(-halfWidth - LeftWallWidth / 2f, 0f, -transform.position.z) - shakeOffset;
     }
 }

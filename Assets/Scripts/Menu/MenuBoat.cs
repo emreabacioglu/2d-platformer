@@ -34,6 +34,13 @@ public class MenuBoat : MonoBehaviour
         return boat;
     }
 
+    /// <summary>Teknenin arka tarafına yük (hazine sandığı) koyar.</summary>
+    public void AddCargo(Sprite sprite)
+    {
+        var cargo = WoodUi.Picture("Cargo", body, new Vector2(0.5f, 0.5f), new Vector2(-22f, 24f) * PixelScale, sprite, PixelScale);
+        cargo.transform.SetSiblingIndex(sail.transform.GetSiblingIndex() + 1); // Yelkenin önünde, gövdenin arkasında.
+    }
+
     /// <summary>Yelkeni açar; sonrasında rüzgârla dolu kalır.</summary>
     public void RaiseSail()
     {

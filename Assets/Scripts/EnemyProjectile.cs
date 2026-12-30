@@ -46,6 +46,7 @@ public class EnemyProjectile : MonoBehaviour
 
             transform.position += Vector3.right * (direction * hit.distance);
             broken = true;
+            GameSounds.Play(GameSounds.Library?.projectileBreak);
             outline.Visible = false; // Kırılma kareleri zararsızdır.
             return;
         }

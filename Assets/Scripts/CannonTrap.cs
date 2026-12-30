@@ -79,6 +79,7 @@ public class CannonTrap : MonoBehaviour
         if (p.y > landingY) return;
 
         dropping = false;
+        GameSounds.Play(GameSounds.Library?.cannonLand);
         EffectBurst.Play(p + Vector3.down * 0.35f, new Color(0.9f, 0.85f, 0.7f), 30, 5f, 0.16f, 0.6f, 0.5f);
     }
 
@@ -126,6 +127,7 @@ public class CannonTrap : MonoBehaviour
     void Shoot()
     {
         shot = true;
+        GameSounds.Play(GameSounds.Library?.cannonShoot);
         muzzleTime = 0f;
         muzzle.enabled = muzzleSprites.Length > 0;
         muzzle.flipX = shootsRight;

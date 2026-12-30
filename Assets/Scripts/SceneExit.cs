@@ -1,8 +1,10 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Koridorun sonundaki tetikleyici. Oyuncu girince Inspector'da adı yazılan sahneyi bir kez yükler.
+/// Geçişte ana menüdeki bulutlu yükleme ekranı kullanılır.
 /// </summary>
 [RequireComponent(typeof(BoxCollider2D))]
 public class SceneExit : MonoBehaviour
@@ -25,6 +27,28 @@ public class SceneExit : MonoBehaviour
         }
         loading = true;
         RunState.Instance.SaveHealth(player.maxHealth, player.CurrentHealth); // Can sonraki sahneye taşınır.
-        SceneManager.LoadScene(nextScene);
+        var score = FindAnyObjectByType<ScoreTracker>();
+        if (score != null) score.SaveRoom(); // Puan da taşınır.
+
+        var library = MenuArtLibrary.Load();
+        if (library == null)
+        {
+            SceneManager.LoadScene(nextScene);
+            return;
+        }
+        LoadingScreen.Load(nextScene, library.art);
+        StartCoroutine(HoldPlayer(player));
+    }
+
+    /// <summary>
+    /// Oyuncu, ekran kapanana kadar son hızıyla yürümeyi sürdürür, sonra durdurulur;
+    /// böylece yükleme sırasında koridorun boyalı kısmından düşmez.
+    /// </summary>
+    static IEnumerator HoldPlayer(PlayerHealth player)
+    {
+        var controller = player.GetComponent<PlayerController>();
+        if (controller != null) controller.SetControls(false);
+        yield return new WaitForSecondsRealtime(LoadingScreen.CoverTime);
+        if (player != null) player.GetComponent<Rigidbody2D>().simulated = false;
     }
 }

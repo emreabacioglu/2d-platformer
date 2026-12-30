@@ -145,6 +145,7 @@ public class Collectible : MonoBehaviour
     void Collect()
     {
         state = State.Collected;
+        GameSounds.Play(GameSounds.Library?.skullCollect);
         timer = 0f;
         SetWhite(false);
         if (bar != null) Destroy(bar);

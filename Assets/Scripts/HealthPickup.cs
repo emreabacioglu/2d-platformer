@@ -100,6 +100,7 @@ public class HealthPickup : MonoBehaviour
         sr.enabled = true;
         sr.sortingOrder = 3;
         EffectBurst.Play(player.transform.position, effectColor, 18, 2.5f, gravity: -0.5f);
+        ScreenGlow.Play(ScreenGlow.Heal, player.transform);
         GameSounds.Play(GameSounds.Library?.heal);
         Collected?.Invoke(this);
     }

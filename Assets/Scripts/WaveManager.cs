@@ -3,11 +3,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Bölümün akışı: dalgaları sırayla başlatır, hepsi bitince ya da oyuncu ölünce sonucu gösterir.
 /// Sahnede bir sandık varsa (oda sahneleri) bölüm sonunda sonuç ekranı yerine sandık çıkar.
+/// Sonraki odaya çıkışı (SceneExit) olmayan oda son odadır: sandıktan sonra koridorda ilerleyince final sahnesi oynar.
 /// Oda sahnelerinde oyuncu ölünce sonuç ekranı çıkmaz; oda, oyuncu en yüksek canının yarısıyla baştan başlar.
 /// Tuzaklar çıktıkları dalgadan bölümün sonuna kadar kalır.
 /// Bir dalga, bütün düşmanları ölünce ve bütün kafatasları toplanınca (ya da kaybolunca) biter.
@@ -53,6 +55,10 @@ public class WaveManager : MonoBehaviour
     public float spawnInterval = 0.5f;
     [Tooltip("Sahneye elle konmuş düşman, tuzak ve kafataslarını oyun başlarken kaldırır")]
     public bool clearPlacedObjects = true;
+    [Tooltip("Son odada, çıkış kapısından bu kadar uzaklaşınca final sahnesi başlar (yalnızca sonraki odası olmayan odada)")]
+    public float endingDistance = 11f;
+    [Tooltip("Sunum için: son odada bu tuş bütün dalgaları bitmiş sayar ve sandığı çıkarır. None seçilirse kapanır.")]
+    public Key skipKey = Key.K;
 
     [Header("Prefablar")]
     public EnemyBase sharkPrefab;
@@ -134,6 +140,29 @@ public class WaveManager : MonoBehaviour
         StartCoroutine(RunLevel());
     }
 
+    void Update()
+    {
+        var keyboard = Keyboard.current;
+        if (skipKey == Key.None || keyboard == null || !keyboard[skipKey].wasPressedThisFrame) return;
+        // Yalnızca son odada çalışır (sandığı olan ama sonraki odaya çıkışı olmayan oda).
+        if (finished || chest == null || player == null || player.IsDead || FindAnyObjectByType<SceneExit>() != null) return;
+        SkipToEnd();
+    }
+
+    // Kalan dalgaları atlar; sandık, çıkış ve final sahnesi normaldeki gibi devam eder.
+    void SkipToEnd()
+    {
+        if (entrance != null) entrance.Entered -= OnRoomEntered; // Odaya girmeden basıldıysa dalgalar sonradan başlamasın.
+        StopAllCoroutines(); // Dalga akışı ve doğmak üzere olan düşmanlar.
+        RunState.Instance.MarkSkipped();
+        Clear<EnemyBase>();
+        Clear<Collectible>();
+        EndWave();
+        waveNumber = waves.Count;
+        ui.SetWave(waveNumber, waves.Count);
+        StartCoroutine(FinishLevel());
+    }
+
     IEnumerator RunLevel()
     {
         score.Running = true;
@@ -143,19 +172,42 @@ public class WaveManager : MonoBehaviour
         {
             waveNumber++;
             ui.SetWave(waveNumber, waves.Count);
+            GameSounds.Play(GameSounds.Library?.waveStart);
             StartWave(wave);
             yield return new WaitUntil(() => enemiesLeft <= 0 && skulls.All(skull => skull == null));
             EndWave();
             if (waveNumber < waves.Count) yield return new WaitForSeconds(timeBetweenWaves);
         }
+        yield return FinishLevel();
+    }
 
+    IEnumerator FinishLevel()
+    {
         finished = true;
         score.Running = false;
         ClearTraps();
         ClearProjectiles();
         yield return new WaitForSeconds(1f);
-        if (chest != null) chest.Appear();
-        else ui.ShowResults(true, waveNumber, waves.Count);
+        if (chest == null)
+        {
+            ui.ShowResults(true, waveNumber, waves.Count);
+            yield break;
+        }
+        chest.Appear();
+        if (FindAnyObjectByType<SceneExit>() == null) yield return PlayEnding();
+    }
+
+    // Son oda: oyuncu sandığı açıp çıkış koridorunda ilerleyince final sahnesi başlar.
+    IEnumerator PlayEnding()
+    {
+        if (chest.exitDoor == null || player == null)
+        {
+            Debug.LogWarning("Final sahnesi başlayamıyor: sandığın Exit Door alanı ya da oyuncu eksik.");
+            yield break;
+        }
+        float endingX = chest.exitDoor.transform.position.x + endingDistance;
+        yield return new WaitUntil(() => player.transform.position.x > endingX);
+        if (!EndingScreen.Play(score, player)) ui.ShowResults(true, waveNumber, waves.Count);
     }
 
     void StartWave(Wave wave)
@@ -231,6 +283,7 @@ public class WaveManager : MonoBehaviour
     IEnumerator RestartRoom()
     {
         yield return new WaitForSeconds(player.deathDelay);
+        score.SaveFailedAttempt();
         RunState.Instance.SaveHealth(player.maxHealth, (player.maxHealth + 1) / 2);
 
         var scene = SceneManager.GetActiveScene();

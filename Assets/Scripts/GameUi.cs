@@ -27,7 +27,7 @@ public class GameUi : MonoBehaviour
 
     [Header("Can iksiri öğreticisi")]
     public Sprite potionIcon;
-    public string potionMessage = "Grab potions to restore health!";
+    public string potionMessage = "Fallen enemies can drop health potions!";
 
     const float BoardGap = 8f;
     const float PotionBoardRight = 6.2f; // İksir levhasının sağ kenarı (levha parçası cinsinden, sol boşluk dahil).

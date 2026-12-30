@@ -47,7 +47,8 @@ public class MenuOcean : MonoBehaviour
     float look;
     float flow = 1f;
     float bubbleTimer;
-    bool sailing;
+    bool sailing, homeward;
+    Vector2 boatHome = BoatStart;
 
     public static MenuOcean Create(RectTransform canvas, MenuArt art)
     {
@@ -130,7 +131,8 @@ public class MenuOcean : MonoBehaviour
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
         float time = Time.unscaledTime;
 
-        flow = Mathf.MoveTowards(flow, sailing ? 3f : 1f, dt * 1.5f);
+        // Eve dönerken tekne sola gider, deniz ters yöne akar.
+        flow = Mathf.MoveTowards(flow, (sailing ? 3f : 1f) * (homeward ? -1f : 1f), dt * 1.5f);
         look = Mathf.Lerp(look, sailing ? 0f : MouseLook(), 1f - Mathf.Exp(-4f * dt));
 
         foreach (var (strip, depth) in strips)
@@ -145,7 +147,7 @@ public class MenuOcean : MonoBehaviour
             drifter.image.sprite = drifter.frames[(int)(time * 5f + drifter.y) % drifter.frames.Length];
         }
         island.anchoredPosition = new Vector2(islandX - look * 7f, Horizon - 14f);
-        if (!sailing) boat.Rect.anchoredPosition = BoatStart - new Vector2(look * 26f, 0f);
+        if (!sailing) boat.Rect.anchoredPosition = boatHome - new Vector2(look * 26f, 0f);
 
         for (int i = 0; i < palms.Count; i++)
             palms[i].sprite = art.palm[(int)(time * 6f + i * 1.7f) % art.palm.Length];
@@ -188,6 +190,37 @@ public class MenuOcean : MonoBehaviour
         }
     }
 
+    /// <summary>Sail'in tersi: hazineyi yükleyen tekne adadan ayrılıp öne, verilen yere gelir ve orada kalır.</summary>
+    public IEnumerator SailHome(Vector2 destination, Sprite cargo)
+    {
+        if (cargo != null) boat.AddCargo(cargo);
+        boat.RaiseSail();
+        boatHome = destination;
+        homeward = sailing = true;
+        flow = -3f;
+
+        var start = new Vector2(islandX - 270f, Horizon - 2f);
+        var focus = new Vector2(islandX - 120f, Horizon);
+        for (float t = 0f; t < SailTime; t += Mathf.Min(Time.unscaledDeltaTime, 0.05f))
+        {
+            float left = 1f - Mathf.SmoothStep(0f, 1f, t / SailTime);
+            float size = Mathf.Lerp(1f, FarBoatScale, left);
+            boat.Rect.anchoredPosition = Vector2.Lerp(destination, start, left);
+            boat.Rect.localScale = new Vector3(-size, size, 1f); // Sola bakar.
+            boat.Foam = Mathf.Clamp01(left * 6f) * 0.8f;
+
+            float zoom = Mathf.Lerp(1f, SailZoom, left * left);
+            world.localScale = Vector3.one * zoom;
+            world.anchoredPosition = focus * (1f - zoom);
+            yield return null;
+        }
+        boat.Rect.localScale = new Vector3(-1f, 1f, 1f);
+        boat.Foam = 0f;
+        world.localScale = Vector3.one;
+        world.anchoredPosition = Vector2.zero;
+        sailing = false;
+    }
+
     // Teknenin arkasında bıraktığı köpük.
     void UpdateWake(float dt)
     {
@@ -195,13 +228,14 @@ public class MenuOcean : MonoBehaviour
         if (sailing && (bubbleTimer -= dt) <= 0f)
         {
             bubbleTimer = 0.035f;
-            float scale = boat.Rect.localScale.x;
-            var stern = boat.Rect.anchoredPosition + new Vector2(-150f + Random.Range(-20f, 20f), -52f + Random.Range(-10f, 8f)) * scale;
+            float scale = boat.Rect.localScale.y;
+            var side = new Vector2(boat.Rect.localScale.x, scale); // Tekne sola bakıyorsa x eksidir.
+            var stern = boat.Rect.anchoredPosition + new Vector2(-150f + Random.Range(-20f, 20f), -52f + Random.Range(-10f, 8f)) * side;
             var image = WoodUi.Picture("Bubble", wake, Bottom, stern, null, 1f);
             bubbles.Add(new Bubble
             {
                 image = image, size = Random.Range(8f, 20f) * scale,
-                velocity = new Vector2(Random.Range(-150f, -50f), Random.Range(-12f, 25f)) * scale
+                velocity = new Vector2(Random.Range(-150f, -50f), Random.Range(-12f, 25f)) * side
             });
         }
 

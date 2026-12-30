@@ -24,11 +24,25 @@ public class ScoreTracker : MonoBehaviour
     public float Elapsed { get; private set; }
     public bool Running { get; set; }
 
-    public int HitPoints => Mathf.Max(0, noHitBonus - Hits * penaltyPerHit);
-    public int TimePoints => Mathf.Max(0, Mathf.FloorToInt(targetTime - Elapsed) * pointsPerSecond);
+    public int HitPoints => HitPointsFor(Hits);
+    public int TimePoints => TimePointsFor(Elapsed);
     public int Total => HitPoints + SkullPoints + TimePoints;
-    public string Rank => Total >= rankS ? "S" : Total >= rankA ? "A" : Total >= rankB ? "B" : "C";
-    public string TimeText => $"{(int)Elapsed / 60}:{(int)Elapsed % 60:00}";
+    public string Rank => RankFor(Total);
+    public string TimeText => FormatTime(Elapsed);
+
+    public int HitPointsFor(int hits) => Mathf.Max(0, noHitBonus - hits * penaltyPerHit);
+    public int TimePointsFor(float seconds) => Mathf.Max(0, Mathf.FloorToInt(targetTime - seconds) * pointsPerSecond);
+    public string RankFor(int total) => total >= rankS ? "S" : total >= rankA ? "A" : total >= rankB ? "B" : "C";
+    public static string FormatTime(float seconds) => $"{(int)seconds / 60}:{(int)seconds % 60:00}";
+
+    /// <summary>Oda bitip oyuncu çıkarken sayılanları koşunun toplamına ekler.</summary>
+    public void SaveRoom() => RunState.Instance.AddScore(Hits, Skulls, SkullPoints, Elapsed);
+
+    /// <summary>
+    /// Oyuncu ölüp oda baştan başlarken çağrılır. Darbeler ve süre toplama eklenir ki ölmek puan kazandırmasın;
+    /// kafatasları eklenmez, çünkü odada yeniden çıkarlar.
+    /// </summary>
+    public void SaveFailedAttempt() => RunState.Instance.AddScore(Hits, 0, 0, Elapsed);
 
     PlayerHealth player;
 

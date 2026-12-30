@@ -30,11 +30,37 @@ public class SoundLibrary : ScriptableObject
     public Sound stomp = new Sound();
     [Tooltip("Oyuncunun hasar alması")]
     public Sound hurt = new Sound();
+    [Tooltip("Oyuncunun ölmesi; hasar sesiyle birlikte çalar")]
+    public Sound playerDeath = new Sound();
     [Tooltip("Can iksiri alma")]
     public Sound heal = new Sound();
+    [Tooltip("Sandıktan kalkan alma")]
+    public Sound shieldGain = new Sound();
+    [Tooltip("Kalkanın darbeyi engelleyip kırılması")]
+    public Sound shieldBreak = new Sound();
+    [Tooltip("Kalkanın yenilenmesi")]
+    public Sound shieldReady = new Sound();
 
     [Header("Düşmanlar")]
     [Tooltip("Köpekbalığının hücumu")]
     public Sound sharkDash = new Sound();
     public Sound crabShoot = new Sound();
+    [Tooltip("Düşmanın belirmesi")]
+    public Sound enemySpawn = new Sound();
+    public Sound enemyDeath = new Sound();
+    [Tooltip("Yengecin mermisinin ya da top güllesinin kırılması")]
+    public Sound projectileBreak = new Sound();
+
+    [Header("Oda")]
+    [Tooltip("Yeni dalganın başlaması")]
+    public Sound waveStart = new Sound();
+    [Tooltip("Altın kafatası toplama")]
+    public Sound skullCollect = new Sound();
+    public Sound chestAppear = new Sound();
+    public Sound chestOpen = new Sound();
+    [Tooltip("Kapının açılması ve kapanması")]
+    public Sound door = new Sound();
+    public Sound cannonShoot = new Sound();
+    [Tooltip("Gökten düşen topun yere çarpması")]
+    public Sound cannonLand = new Sound();
 }

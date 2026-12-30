@@ -38,6 +38,7 @@ public class Door : MonoBehaviour
     {
         if (closed) return;
         closed = true;
+        GameSounds.Play(GameSounds.Library?.door);
         // Engel hemen açılır ki oyuncu animasyon sırasında geri kaçamasın.
         blocker.enabled = true;
         StartCoroutine(PlayFrames(closingSprites));
@@ -47,6 +48,7 @@ public class Door : MonoBehaviour
     {
         if (!closed) return;
         closed = false;
+        GameSounds.Play(GameSounds.Library?.door);
         StartCoroutine(OpenRoutine());
     }
 

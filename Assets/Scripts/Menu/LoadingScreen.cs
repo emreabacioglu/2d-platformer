@@ -9,7 +9,8 @@ using UnityEngine.UI;
 /// </summary>
 public class LoadingScreen : MonoBehaviour
 {
-    const float CoverTime = 0.8f;
+    /// <summary>Bulutların ekranı tamamen kapatma süresi.</summary>
+    public const float CoverTime = 0.8f;
     const float MinimumTime = 2.2f; // Küçük sahneler anında yüklense de animasyon görülsün.
     const float FadeTime = 0.25f;
     const float SeaTop = 330f;

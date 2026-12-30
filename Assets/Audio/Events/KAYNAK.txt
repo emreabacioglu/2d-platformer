@@ -1,0 +1,8 @@
+enemy_death_1.ogg, enemy_death_2.ogg, cannon_land.ogg, projectile_break.ogg, door.ogg
+"Impact" (qubodupImpact), qubodup
+https://opengameart.org/content/impact
+Lisans: CC0 (kaynak göstermek zorunlu değil)
+Değişiklik: yalnızca dosya adları değişti.
+
+skull_collect.wav, chest_appear.wav, chest_open.wav, cannon_shoot.wav, player_death.wav, enemy_spawn.wav, wave_start.wav, shield_gain.wav, shield_break.wav, shield_ready.wav
+Bu oyun için kodla üretildi; dışarıdan alınmış kayıt içermez.

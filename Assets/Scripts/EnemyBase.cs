@@ -13,7 +13,10 @@ public abstract class EnemyBase : MonoBehaviour
     protected enum State { Move, Telegraph, Attack, Recover, Hurt }
 
     [Header("Can")]
+    [Tooltip("Zor moddaki can")]
     [Min(1)] public int maxHealth = 7;
+    [Tooltip("Kolay moddaki can")]
+    [Min(1)] public int easyHealth = 5;
     [Tooltip("Hasar alınca sersemleme süresi (hasar animasyonu 0.4 sn)")]
     public float hurtTime = 0.4f;
     [Tooltip("Sersemleme bittikten sonra yeniden sersemletilemeyeceği süre; bu sürede de hasar alır")]
@@ -123,6 +126,7 @@ public abstract class EnemyBase : MonoBehaviour
         animator = GetComponentInChildren<Animator>();
         if (sr != null) normalColor = sr.color;
         groundMask = LayerMask.GetMask("Ground");
+        if (Difficulty.IsEasy) maxHealth = easyHealth;
         CurrentHealth = maxHealth;
 
         runAnimation = Animator.StringToHash(AnimationPrefix + "Run");
@@ -405,6 +409,7 @@ public abstract class EnemyBase : MonoBehaviour
     {
         dead = true;
         Died?.Invoke(this);
+        GameSounds.Play(GameSounds.Library?.enemyDeath);
         rb.simulated = false;
         ResetColor();
         foreach (var c in GetComponentsInChildren<Collider2D>()) c.enabled = false;

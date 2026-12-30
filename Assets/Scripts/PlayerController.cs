@@ -35,6 +35,26 @@ public class PlayerController : MonoBehaviour
     public Vector2 attackSize = new Vector2(0.8f, 0.9f);
     public int attackDamage = 1;
 
+    [Header("Havada aşağı vuruş")]
+    [Tooltip("Vuruş alanının merkezi, oyuncunun ayaklarına göre")]
+    public Vector2 downAttackOffset = new Vector2(0f, -0.2f);
+    public Vector2 downAttackSize = new Vector2(0.8f, 0.7f);
+    [Tooltip("Aşağı vuruş düşmana değince yukarı sekme hızı (normal zıplama: jumpForce)")]
+    public float downAttackBounce = 7f;
+
+    [Header("Vuruş hissi")]
+    [Tooltip("Düşmana vurunca oyunun donma süresi (saniye); 0 kapatır")]
+    [Min(0f)] public float hitStopTime = 0.05f;
+    [Tooltip("Düşmana vurunca kameranın sarsılma miktarı (birim); 0 kapatır")]
+    [Min(0f)] public float hitShakeAmount = 0.08f;
+    [Min(0f)] public float hitShakeTime = 0.15f;
+
+    [Header("Toz")]
+    [Tooltip("Bundan yavaş inişlerde toz çıkmaz (birim/saniye)")]
+    [Min(0f)] public float landDustMinSpeed = 4f;
+    [Tooltip("Koşarken iki toz arasındaki süre (saniye); 0 koşu tozunu kapatır")]
+    [Min(0f)] public float runDustInterval = 0.22f;
+
     [Header("Animasyon")]
     public Animator animator;
 
@@ -51,6 +71,10 @@ public class PlayerController : MonoBehaviour
     float comboTimer;
     int comboStep;
     bool lastAttackInAir;
+    bool canCutJump;
+    float fallSpeed;
+    float runDustTimer;
+    DustLibrary dust;
     readonly HashSet<EnemyBase> hitThisSwing = new HashSet<EnemyBase>();
 
     bool IsAttacking => attackTimer > 0f;
@@ -74,6 +98,7 @@ public class PlayerController : MonoBehaviour
         sr = GetComponentInChildren<SpriteRenderer>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
         rb.freezeRotation = true;
+        dust = DustLibrary.Load();
         // Sürtünme olmazsa duvara doğru basılı tutunca karakter yapışmaz, aşağı kayar.
         col = GetComponent<Collider2D>();
         col.sharedMaterial = new PhysicsMaterial2D("PlayerNoFriction") { friction = 0f, bounciness = 0f };
@@ -95,15 +120,24 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             jumpBufferCounter = 0f;
             coyoteCounter = 0f;
+            canCutJump = true;
             GameSounds.Play(GameSounds.Library?.jump);
+            if (dust != null) PlayDust(dust.jump);
         }
 
-        if (ReadJumpReleased() && rb.linearVelocity.y > 0f)
+        // Tuşu erken bırakmak yalnızca zıplamayı kısaltır, düşmandan sekmeyi değil.
+        if (ReadJumpReleased() && canCutJump && rb.linearVelocity.y > 0f)
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * 0.5f);
 
         // Saldırı sırasında yön kilitli kalır.
         attackTimer -= Time.deltaTime;
-        if (sr != null && inputX != 0 && !IsAttacking) sr.flipX = inputX < 0;
+        if (sr != null && inputX != 0 && !IsAttacking)
+        {
+            bool turned = sr.flipX != inputX < 0;
+            sr.flipX = inputX < 0;
+            if (turned && isGrounded && dust != null) PlayDust(dust.turn);
+        }
+        UpdateRunDust();
         UpdateAttack();
 
         if (animator != null)
@@ -116,17 +150,48 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
+        bool wasGrounded = isGrounded;
         // Yükselirken yerde sayılmaz; tek yönlü platformların içinden geçerken tekrar zıplanamaz.
         isGrounded = groundCheck != null && rb.linearVelocity.y < 0.1f &&
                      Physics2D.OverlapBox(groundCheck.position, GroundCheckSize(), 0f, groundLayer);
+        // Yere değince hız sıfırlandığı için havadaki son düşüş hızı hatırlanır.
+        if (isGrounded && !wasGrounded && fallSpeed >= landDustMinSpeed && dust != null) PlayDust(dust.land);
+        fallSpeed = isGrounded ? 0f : -rb.linearVelocity.y;
         if (controlsEnabled)
             rb.linearVelocity = new Vector2(inputX * moveSpeed, rb.linearVelocity.y);
 
-        if (IsAttacking && attackDuration - attackTimer >= attackHitDelay) HitEnemies();
+        if (!IsAttacking) return;
+        if (lastAttackInAir)
+        {
+            // Hızlı düşerken düşmanın içinden geçmemek için gecikmesiz vurur; yere inince vuruş biter.
+            if (!isGrounded && HitEnemies(DownAttackCenter(), downAttackSize)) BounceOffEnemy();
+        }
+        else if (attackDuration - attackTimer >= attackHitDelay) HitEnemies(AttackCenter(), attackSize);
     }
 
     // Collider kadar geniş olmalı: platform kenarında dururken de yerde sayılsın. Duvara değmemesi için biraz dar.
     Vector2 GroundCheckSize() => new Vector2(col.bounds.size.x * 0.9f, groundCheckRadius * 2f);
+
+    // Gerçek hıza bakar: duvara doğru koşarken toz çıkmaz.
+    void UpdateRunDust()
+    {
+        bool running = isGrounded && inputX != 0 && Mathf.Abs(rb.linearVelocity.x) > moveSpeed * 0.5f;
+        if (!running) { runDustTimer = 0f; return; }
+        runDustTimer += Time.deltaTime;
+        if (runDustInterval <= 0f || runDustTimer < runDustInterval) return;
+        runDustTimer = 0f;
+        if (dust != null) PlayDust(dust.turn);
+    }
+
+    void PlayDust(Sprite[] frames)
+    {
+        // Zemin kontrolü yere değmeden biraz önce tetiklenebilir; toz havada kalmasın diye zemin aranır.
+        var feet = new Vector2(col.bounds.center.x, col.bounds.min.y);
+        var hit = Physics2D.BoxCast(col.bounds.center, new Vector2(GroundCheckSize().x, 0.05f), 0f, Vector2.down,
+            col.bounds.extents.y + 0.5f, groundLayer);
+        if (hit) feet.y = hit.point.y;
+        DustEffect.Play(frames, dust.frameTime, feet, FacingLeft, sr);
+    }
 
     void UpdateAttack()
     {
@@ -156,17 +221,35 @@ public class PlayerController : MonoBehaviour
         return (Vector2)transform.position + new Vector2(attackOffset.x * side, attackOffset.y);
     }
 
-    void HitEnemies()
+    Vector2 DownAttackCenter() => new Vector2(col.bounds.center.x, col.bounds.min.y) + downAttackOffset;
+
+    void BounceOffEnemy()
     {
-        foreach (var hit in Physics2D.OverlapBoxAll(AttackCenter(), attackSize, 0f))
+        canCutJump = false;
+        rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Max(rb.linearVelocity.y, downAttackBounce));
+        GameSounds.Play(GameSounds.Library?.stomp);
+    }
+
+    /// <summary>Alandaki düşmanlara hasar verir; bu adımda yeni bir düşmana vurduysa true döner.</summary>
+    bool HitEnemies(Vector2 center, Vector2 size)
+    {
+        bool hitAny = false;
+        foreach (var hit in Physics2D.OverlapBoxAll(center, size, 0f))
         {
             var enemy = hit.GetComponentInParent<EnemyBase>();
             // Her savuruş aynı düşmana yalnızca bir kez vurur.
             if (enemy == null || !hitThisSwing.Add(enemy)) continue;
-            // Aynı savuruşta birden fazla düşmana vurulsa da ses bir kez çalar.
-            if (hitThisSwing.Count == 1) GameSounds.Play(GameSounds.Library?.enemyHit);
+            // Aynı savuruşta birden fazla düşmana vurulsa da ses, donma ve sarsıntı bir kez olur.
+            if (hitThisSwing.Count == 1)
+            {
+                GameSounds.Play(GameSounds.Library?.enemyHit);
+                HitStop.Play(hitStopTime);
+                CameraFollow.Shake(hitShakeAmount, hitShakeTime);
+            }
             enemy.TakeHit(attackDamage);
+            hitAny = true;
         }
+        return hitAny;
     }
 
     public void SetControls(bool enabled)
@@ -230,9 +313,11 @@ public class PlayerController : MonoBehaviour
         Gizmos.color = Color.red;
         Gizmos.DrawWireCube(AttackCenter(), attackSize);
 
+        if (col == null) col = GetComponent<Collider2D>();
+        if (col != null) Gizmos.DrawWireCube(DownAttackCenter(), downAttackSize);
+
         if (groundCheck == null) return;
         Gizmos.color = Color.yellow;
-        if (col == null) col = GetComponent<Collider2D>();
         if (col != null) Gizmos.DrawWireCube(groundCheck.position, GroundCheckSize());
     }
 }

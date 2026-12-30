@@ -27,6 +27,7 @@ public class PlayerHealth : MonoBehaviour
     Animator animator;
     PlayerController controller;
     Vector3 startPos;
+    PlayerShield shield;
     bool invincible;
 
     static readonly int HitHash = Animator.StringToHash("Hit");
@@ -52,11 +53,29 @@ public class PlayerHealth : MonoBehaviour
             CurrentHealth = maxHealth;
             run.InitHealth(maxHealth, CurrentHealth);
         }
+        if (run.HasShield) shield = gameObject.AddComponent<PlayerShield>();
     }
 
+    /// <summary>Sandıktan çıkan kalkanı verir; zaten varsa bir şey yapmaz.</summary>
+    public void GainShield()
+    {
+        if (shield != null) return;
+        RunState.Instance.GainShield();
+        shield = gameObject.AddComponent<PlayerShield>();
+        GameSounds.Play(GameSounds.Library?.shieldGain);
+        ScreenGlow.Play(ScreenGlow.Shield, transform);
+    }
+
+    /// <summary>Oyuncu hasar aldıysa true döner; dokunulmazsa ya da kalkan engellediyse false.</summary>
     public bool TakeDamage(int amount, Vector2 fromPosition)
     {
         if (invincible || IsDead) return false;
+        if (shield != null && shield.TryBlock())
+        {
+            // Aynı düşman hemen ardından vurmasın; oyuncu savrulmaz ve kontrolü kaybetmez.
+            StartCoroutine(Invincibility(stun: false));
+            return false;
+        }
         CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
         Debug.Log($"Oyuncu hasar aldı, can: {CurrentHealth}");
         GameSounds.Play(GameSounds.Library?.hurt);
@@ -86,6 +105,7 @@ public class PlayerHealth : MonoBehaviour
     IEnumerator DieRoutine()
     {
         IsDead = true;
+        GameSounds.Play(GameSounds.Library?.playerDeath);
         invincible = true;
         if (controller != null) controller.SetControls(false);
         rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y > 0 ? 0f : rb.linearVelocity.y);
@@ -113,12 +133,12 @@ public class PlayerHealth : MonoBehaviour
         StartCoroutine(Invincibility());
     }
 
-    IEnumerator Invincibility()
+    IEnumerator Invincibility(bool stun = true)
     {
         invincible = true;
-        if (controller != null) controller.SetControls(false);
+        if (stun && controller != null) controller.SetControls(false);
         yield return new WaitForSeconds(0.2f);
-        if (controller != null) controller.SetControls(true);
+        if (stun && controller != null) controller.SetControls(true);
 
         float t = 0;
         while (t < invincibleTime)
