@@ -3,10 +3,12 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Bölümün akışı: dalgaları sırayla başlatır, hepsi bitince ya da oyuncu ölünce sonucu gösterir.
 /// Sahnede bir sandık varsa (oda sahneleri) bölüm sonunda sonuç ekranı yerine sandık çıkar.
+/// Oda sahnelerinde oyuncu ölünce sonuç ekranı çıkmaz; oda, oyuncu en yüksek canının yarısıyla baştan başlar.
 /// Tuzaklar çıktıkları dalgadan bölümün sonuna kadar kalır.
 /// Bir dalga, bütün düşmanları ölünce ve bütün kafatasları toplanınca (ya da kaybolunca) biter.
 /// </summary>
@@ -203,19 +205,39 @@ public class WaveManager : MonoBehaviour
         }
     }
 
+    // Sahnede oda girişi ya da sandık varsa bu bir oda sahnesidir (Level1'de ikisi de yok).
+    bool IsRoom => entrance != null || chest != null;
+
     void OnPlayerDied()
     {
-        if (finished) return; // Bölüm bittikten sonra havadaki bir mermi sonucu değiştirmesin.
+        // Level1'de bölüm bittikten sonra havadaki bir mermi sonucu değiştirmesin.
+        // Odalarda ise oyuncu ölü kalıp takılmasın diye her ölüm odayı yeniden başlatır.
+        if (finished && !IsRoom) return;
         StopAllCoroutines();
         score.Running = false;
         ui.HideMessage();
-        StartCoroutine(GameOver());
+        StartCoroutine(IsRoom ? RestartRoom() : GameOver());
     }
 
     IEnumerator GameOver()
     {
         yield return new WaitForSeconds(player.deathDelay);
         ui.ShowResults(false, waveNumber, waves.Count);
+    }
+
+    // Ölüm animasyonundan sonra oda sahnesi baştan yüklenir; oyuncu en yüksek canının yarısıyla (yukarı yuvarlanır) döner.
+    IEnumerator RestartRoom()
+    {
+        yield return new WaitForSeconds(player.deathDelay);
+        RunState.Instance.SaveHealth(player.maxHealth, (player.maxHealth + 1) / 2);
+
+        var scene = SceneManager.GetActiveScene();
+#if UNITY_EDITOR
+        // Sahne build listesinde olmasa da editörde çalışsın.
+        UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+        SceneManager.LoadScene(scene.buildIndex);
+#endif
     }
 
     // ---- Yerleştirme ----
