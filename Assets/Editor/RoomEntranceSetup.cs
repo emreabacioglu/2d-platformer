@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -6,7 +7,8 @@ using UnityEngine.Tilemaps;
 
 /// <summary>
 /// Tools > Set Up Room Entrance: açık sahneye giriş kapısını ve oda giriş tetikleyicisini kurar,
-/// oyuncuyu ikisinin arasına taşır ve bu sahnedeki dalga listesini ilk 4 dalgaya indirir.
+/// oyuncuyu ikisinin arasına taşır ve bu sahnenin dalgalarını Game Systems prefab'ının listesinden kurar
+/// (Room1: dalga 1-4, Room2: dalga 5-10).
 /// </summary>
 public static class RoomEntranceSetup
 {
@@ -14,8 +16,16 @@ public static class RoomEntranceSetup
     const string DoorName = "Entrance Door";
     const string TriggerName = "Room Entry Trigger";
     const string DoorFrames = "Assets/Art/TreasureHunters/Pirate Ship/Sprites/Decorations/Door/Closing/";
+    const string GameSystemsPrefab = "Assets/Prefabs/Game Systems.prefab";
     const int FrameCount = 5;
-    const int WaveCount = 4;
+
+    // Her odanın prefab listesinden aldığı dalgalar: ilk dalganın sırası (0'dan) ve dalga sayısı.
+    // Listede olmayan sahnelerde dalgalara dokunulmaz.
+    static readonly Dictionary<string, (int first, int count)> RoomWaves = new Dictionary<string, (int first, int count)>
+    {
+        { "Room1", (0, 4) },  // Dalga 1-4
+        { "Room2", (4, 6) },  // Dalga 5-10
+    };
 
     const float BlockerWidth = 0.3f;   // Kapının sol kenarında, duvara dayalı ince engel
     const float TriggerGap = 1.5f;     // Kapının sağ kenarı ile tetikleyici arası
@@ -27,11 +37,13 @@ public static class RoomEntranceSetup
     {
         var player = Object.FindAnyObjectByType<PlayerHealth>();
         var waveManager = Object.FindAnyObjectByType<WaveManager>();
-        var groundCollider = Object.FindAnyObjectByType<TilemapCollider2D>();
+        // Zemin: Ground katmanındaki collider'lı tilemap (sahnede başka collider'lı tilemap olabilir).
+        int groundLayer = LayerMask.NameToLayer("Ground");
+        var groundCollider = Object.FindObjectsByType<TilemapCollider2D>().FirstOrDefault(c => c.gameObject.layer == groundLayer);
         var ground = Object.FindObjectsByType<PlatformNode>().OrderBy(node => node.SurfaceY).FirstOrDefault();
         if (player == null || waveManager == null || groundCollider == null || ground == null)
         {
-            EditorUtility.DisplayDialog(Title, "Open Room1 first: no player, Wave Manager, ground tilemap or platform node was found in this scene.", "OK");
+            EditorUtility.DisplayDialog(Title, "Open a room scene first: no player, Wave Manager, ground tilemap (on the Ground layer) or platform node was found in this scene.", "OK");
             return;
         }
 
@@ -54,9 +66,28 @@ public static class RoomEntranceSetup
             }
         }
 
+        // Dalgalar her seferinde prefab'ın tam listesinden alınır: araç tekrar çalıştırılınca sonuç değişmez.
+        List<WaveManager.Wave> roomWaves = null;
+        string waveText = "leaves the waves as they are (this scene has no wave range in the tool)";
+        if (RoomWaves.TryGetValue(scene.name, out var range))
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GameSystemsPrefab);
+            var prefabWaves = prefab != null ? prefab.GetComponent<WaveManager>() : null;
+            if (prefabWaves == null || prefabWaves.waves.Count < range.first + range.count)
+            {
+                EditorUtility.DisplayDialog(Title, "Couldn't read waves " + (range.first + 1) + "-" + (range.first + range.count) +
+                    " from " + GameSystemsPrefab + ".", "OK");
+                return;
+            }
+            // Kopya: sahnedeki liste prefab'ın Wave nesnelerini paylaşmasın.
+            roomWaves = prefabWaves.waves.Skip(range.first).Take(range.count)
+                .Select(w => JsonUtility.FromJson<WaveManager.Wave>(JsonUtility.ToJson(w))).ToList();
+            waveText = "sets this scene's waves to waves " + (range.first + 1) + "-" + (range.first + range.count) + " of the Game Systems prefab";
+        }
+
         if (!EditorUtility.DisplayDialog(Title,
-                "This adds the entrance door and trigger, moves the player and keeps only the first " + WaveCount +
-                " waves in this scene. You can undo it with Ctrl+Z.", "Set Up", "Cancel"))
+                "This adds the entrance door and trigger, moves the player and " + waveText +
+                ". You can undo it with Ctrl+Z.", "Set Up", "Cancel"))
             return;
 
         Undo.IncrementCurrentGroup();
@@ -126,11 +157,11 @@ public static class RoomEntranceSetup
         float playerX = (doorRight + triggerX - TriggerWidth / 2f) / 2f;
         player.transform.position = new Vector3(playerX, groundY + PlayerFootOffset, player.transform.position.z);
 
-        // ---- Dalgalar: sadece bu sahnede ilk 4 ----
-        if (waveManager.waves.Count > WaveCount)
+        // ---- Dalgalar: sadece bu sahnede, odanın aralığı ----
+        if (roomWaves != null)
         {
             Undo.RecordObject(waveManager, Title);
-            waveManager.waves = waveManager.waves.Take(WaveCount).ToList();
+            waveManager.waves = roomWaves;
             PrefabUtility.RecordPrefabInstancePropertyModifications(waveManager);
         }
 
