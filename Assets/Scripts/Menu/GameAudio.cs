@@ -16,7 +16,7 @@ public static class GameAudio
 
     static Host host;
     static AudioSource music, sfx, ambience;
-    static float musicFade = 1f, ambienceFade = 1f;
+    static float musicFade = 1f, ambienceFade = 1f, clipVolume = 1f;
     static Coroutine musicRoutine, ambienceRoutine;
 
     public static float MusicVolume
@@ -41,13 +41,15 @@ public static class GameAudio
     }
 
     /// <summary>Döngüde çalar. Aynı müzik zaten çalıyorsa baştan başlatmaz.</summary>
-    public static void PlayMusic(AudioClip clip)
+    /// <param name="volume">Bu müziğin kendi seviyesi; ayarlardaki sürgüyle çarpılır.</param>
+    public static void PlayMusic(AudioClip clip, float volume = 1f)
     {
         if (clip == null) return;
         Prepare();
         if (musicRoutine != null) host.StopCoroutine(musicRoutine);
         musicRoutine = null;
         musicFade = 1f;
+        clipVolume = volume;
         Apply();
         if (music.clip == clip && music.isPlaying) return;
         music.clip = clip;
@@ -116,7 +118,7 @@ public static class GameAudio
         if (host == null) return;
         // Kulak sesi doğrusal algılamaz; karesi sürgüyü daha doğal hissettirir.
         float effects = SfxVolume * SfxVolume;
-        music.volume = MusicVolume * MusicVolume * musicFade;
+        music.volume = MusicVolume * MusicVolume * musicFade * clipVolume;
         ambience.volume = effects * ambienceFade;
         sfx.volume = effects;
     }

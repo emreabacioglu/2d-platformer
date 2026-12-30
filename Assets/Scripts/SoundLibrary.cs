@@ -24,6 +24,8 @@ public class SoundLibrary : ScriptableObject
     public Sound jump = new Sound();
     [Tooltip("Kılıç savurma")]
     public Sound swing = new Sound();
+    [Tooltip("Kılıcın düşmana değmesi")]
+    public Sound enemyHit = new Sound();
     [Tooltip("Düşmanın kafasına zıplama")]
     public Sound stomp = new Sound();
     [Tooltip("Oyuncunun hasar alması")]

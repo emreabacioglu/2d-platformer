@@ -1,0 +1,7 @@
+sword_1a.wav, sword_1b.wav
+"Fleshy Fight Sounds", Will Leamon (will_leamon)
+https://opengameart.org/content/fleshy-fight-sounds
+Lisans: OGA-BY 3.0 (kaynak göstermek ZORUNLU)
+https://opengameart.org/content/oga-by-30-faq
+İstenen yazı: "Additional Sound FX by Will Leamon"
+Değişiklik: baş kısmı kırpıldı, ses yüksekliği artırıldı, 16 bit wav'a çevrildi.

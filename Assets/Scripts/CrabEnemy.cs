@@ -105,7 +105,7 @@ public class CrabEnemy : EnemyBase
         }
         Vector2 position = (Vector2)transform.position + new Vector2(shootOffset.x * direction, shootOffset.y);
         Instantiate(projectilePrefab, position, Quaternion.identity).Launch(direction);
-        GameAudio.Play(GameAudio.Library?.crabShoot);
+        GameSounds.Play(GameSounds.Library?.crabShoot);
     }
 
     protected override void UpdateAttack()

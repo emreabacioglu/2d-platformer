@@ -95,7 +95,7 @@ public class PlayerController : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
             jumpBufferCounter = 0f;
             coyoteCounter = 0f;
-            GameAudio.Play(GameAudio.Library?.jump);
+            GameSounds.Play(GameSounds.Library?.jump);
         }
 
         if (ReadJumpReleased() && rb.linearVelocity.y > 0f)
@@ -147,7 +147,7 @@ public class PlayerController : MonoBehaviour
         hitThisSwing.Clear();
         comboTimer = attackDuration + comboResetTime;
         if (animator != null) animator.Play(states[comboStep], 0, 0f);
-        GameAudio.Play(GameAudio.Library?.swing);
+        GameSounds.Play(GameSounds.Library?.swing);
     }
 
     Vector2 AttackCenter()
@@ -162,7 +162,10 @@ public class PlayerController : MonoBehaviour
         {
             var enemy = hit.GetComponentInParent<EnemyBase>();
             // Her savuruş aynı düşmana yalnızca bir kez vurur.
-            if (enemy != null && hitThisSwing.Add(enemy)) enemy.TakeHit(attackDamage);
+            if (enemy == null || !hitThisSwing.Add(enemy)) continue;
+            // Aynı savuruşta birden fazla düşmana vurulsa da ses bir kez çalar.
+            if (hitThisSwing.Count == 1) GameSounds.Play(GameSounds.Library?.enemyHit);
+            enemy.TakeHit(attackDamage);
         }
     }
 

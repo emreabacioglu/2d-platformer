@@ -134,7 +134,7 @@ public class SharkEnemy : EnemyBase
         ResetColor(); // Kızarıklık yalnızca hazırlık uyarısıdır.
         chargeDir = direction;
         EnterAttack(chargeDuration);
-        GameAudio.Play(GameAudio.Library?.sharkDash);
+        GameSounds.Play(GameSounds.Library?.sharkDash);
         rb.linearVelocity = new Vector2(chargeDir * chargeSpeed, rb.linearVelocity.y);
     }
 

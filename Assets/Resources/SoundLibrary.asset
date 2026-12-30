@@ -34,6 +34,11 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 4257a63ae3ea9324aac1cc043a62a04e, type: 3}
     - {fileID: 8300000, guid: e114f95bd92c414479de9fd8c9458eab, type: 3}
     volume: 0.6
+  enemyHit:
+    clips:
+    - {fileID: 8300000, guid: 8f4c2447b4163d74fb32a3e725addf25, type: 3}
+    - {fileID: 8300000, guid: cfab8ebd60b8d5f41a3bf33abf32e3bb, type: 3}
+    volume: 0.8
   stomp:
     clips:
     - {fileID: 8300000, guid: b10e8bc34cd19e047936c1a26e8a4f00, type: 3}

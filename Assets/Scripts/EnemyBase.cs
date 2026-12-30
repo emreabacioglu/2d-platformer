@@ -383,7 +383,7 @@ public abstract class EnemyBase : MonoBehaviour
             if (player.TryGetComponent(out PlayerController pc)) pc.Bounce(stompBounce);
             // Oyuncu yukarı sekerken hücumdan hasar almasın.
             stompGraceTimer = 0.3f;
-            GameAudio.Play(GameAudio.Library?.stomp);
+            GameSounds.Play(GameSounds.Library?.stomp);
             TakeHit(stompDamage);
         }
         else OnTouchPlayer();
