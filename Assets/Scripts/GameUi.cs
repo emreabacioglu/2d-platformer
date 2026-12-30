@@ -22,6 +22,9 @@ public class GameUi : MonoBehaviour
     [Tooltip("İlk öğretici levhanın ekranın üstünden uzaklığı (can çubuğunun altı)")]
     public float tutorialTop = 150f;
 
+    [Tooltip("Sağ üstteki kafatası ve süre levhası. Kapalıysa gizlenir; puan arka planda sayılmaya devam eder.")]
+    public bool showScoreUi = true;
+
     [Header("Can iksiri öğreticisi")]
     public Sprite potionIcon;
     public string potionMessage = "Grab potions to restore health!";
@@ -292,5 +295,6 @@ public class GameUi : MonoBehaviour
         var textArea = new Vector2(stats.sizeDelta.x - 40f * pixelScale, tile);
         skullText = WoodUi.Text("", stats, Middle, Vector2.zero, textArea, pixelScale, 0f, WoodUi.Gold, WoodUi.Ink);
         timeText = WoodUi.Text("", stats, Middle, Vector2.zero, textArea, pixelScale, 1f, WoodUi.Cream, WoodUi.Ink);
+        stats.gameObject.SetActive(showScoreUi);
     }
 }

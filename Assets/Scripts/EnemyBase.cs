@@ -160,6 +160,9 @@ public abstract class EnemyBase : MonoBehaviour
         // Düşmanlar birbirinin yolunu kesmesin.
         foreach (var other in FindObjectsByType<EnemyBase>())
             if (other != this) Physics2D.IgnoreCollision(col, other.GetComponent<Collider2D>());
+        // Kapı engelleri yalnızca oyuncuyu durdurur; düşmanlar kapı ile platform arasına sıkışmasın.
+        foreach (var door in FindObjectsByType<Door>())
+            Physics2D.IgnoreCollision(col, door.GetComponent<BoxCollider2D>());
 
         player = FindAnyObjectByType<PlayerHealth>();
         if (player == null) return;

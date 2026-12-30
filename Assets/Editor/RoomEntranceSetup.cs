@@ -84,7 +84,8 @@ public static class RoomEntranceSetup
         // ---- Kapı ----
         var door = new GameObject(DoorName);
         Undo.RegisterCreatedObjectUndo(door, Title);
-        door.layer = LayerMask.NameToLayer("Ground") >= 0 ? LayerMask.NameToLayer("Ground") : groundCollider.gameObject.layer;
+        // Ground katmanında değil: düşmanların zemin kontrolü onu zemin saymasın, mermiler içinden geçsin.
+        door.layer = LayerMask.NameToLayer("Default");
         door.transform.position = new Vector3(wallX - visibleMinX, groundY - spriteBottom, 0f);
 
         var sr = door.AddComponent<SpriteRenderer>();

@@ -6,6 +6,7 @@ using UnityEngine;
 
 /// <summary>
 /// Bölümün akışı: dalgaları sırayla başlatır, hepsi bitince ya da oyuncu ölünce sonucu gösterir.
+/// Sahnede bir sandık varsa (oda sahneleri) bölüm sonunda sonuç ekranı yerine sandık çıkar.
 /// Tuzaklar çıktıkları dalgadan bölümün sonuna kadar kalır.
 /// Bir dalga, bütün düşmanları ölünce ve bütün kafatasları toplanınca (ya da kaybolunca) biter.
 /// </summary>
@@ -67,6 +68,7 @@ public class WaveManager : MonoBehaviour
     GameUi ui;
     PlayerHealth player;
     RoomEntrance entrance;
+    Chest chest;
     int enemiesLeft;
     int waveNumber;
     int anchorsPlaced;
@@ -117,6 +119,7 @@ public class WaveManager : MonoBehaviour
     void Start()
     {
         entrance = FindAnyObjectByType<RoomEntrance>();
+        chest = FindAnyObjectByType<Chest>();
         if (entrance != null) entrance.Entered += OnRoomEntered;
         else StartCoroutine(RunLevel());
     }
@@ -145,8 +148,10 @@ public class WaveManager : MonoBehaviour
         finished = true;
         score.Running = false;
         ClearTraps();
+        ClearProjectiles();
         yield return new WaitForSeconds(1f);
-        ui.ShowResults(true, waveNumber, waves.Count);
+        if (chest != null) chest.Appear();
+        else ui.ShowResults(true, waveNumber, waves.Count);
     }
 
     void StartWave(Wave wave)
@@ -186,6 +191,16 @@ public class WaveManager : MonoBehaviour
             Destroy(trap);
         }
         traps.Clear();
+    }
+
+    // Bölüm bittiğinde havada kalan mermiler (örneğin topun son güllesi) de kaybolur.
+    static void ClearProjectiles()
+    {
+        foreach (var projectile in FindObjectsByType<EnemyProjectile>())
+        {
+            EffectBurst.Play(projectile.transform.position, Color.white, 10, 3f);
+            Destroy(projectile.gameObject);
+        }
     }
 
     void OnPlayerDied()

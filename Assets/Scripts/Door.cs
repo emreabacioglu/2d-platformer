@@ -2,13 +2,18 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Oda kapısı. Açık başlar ve geçişi engellemez; kapanınca animasyon oynar ve geçişi kapatır.
+/// Oda kapısı. Varsayılan olarak açık başlar ve geçişi engellemez; kapanınca animasyon oynar ve geçişi kapatır.
+/// Start Closed işaretliyse kapalı başlar; açılınca animasyon bittikten sonra geçişi açar.
 /// </summary>
 [RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D))]
 public class Door : MonoBehaviour
 {
     [Tooltip("Kapanma kareleri sırayla: ilki açık kapı, sonuncusu kapalı kapı")]
     public Sprite[] closingSprites;
+    [Tooltip("Açılma kareleri sırayla: ilki kapalı kapı, sonuncusu açık kapı")]
+    public Sprite[] openingSprites;
+    [Tooltip("İşaretliyse kapı kapalı başlar ve geçişi engeller (çıkış kapısı)")]
+    public bool startClosed;
     [Tooltip("Her karenin ekranda kalma süresi")]
     public float frameTime = 0.1f;
 
@@ -20,8 +25,13 @@ public class Door : MonoBehaviour
     {
         sr = GetComponent<SpriteRenderer>();
         blocker = GetComponent<BoxCollider2D>();
-        blocker.enabled = false;
-        if (closingSprites != null && closingSprites.Length > 0) sr.sprite = closingSprites[0];
+        closed = startClosed;
+        blocker.enabled = closed;
+        if (closed)
+        {
+            if (openingSprites != null && openingSprites.Length > 0) sr.sprite = openingSprites[0];
+        }
+        else if (closingSprites != null && closingSprites.Length > 0) sr.sprite = closingSprites[0];
     }
 
     public void Close()
@@ -31,6 +41,20 @@ public class Door : MonoBehaviour
         // Engel hemen açılır ki oyuncu animasyon sırasında geri kaçamasın.
         blocker.enabled = true;
         StartCoroutine(PlayFrames(closingSprites));
+    }
+
+    public void Open()
+    {
+        if (!closed) return;
+        closed = false;
+        StartCoroutine(OpenRoutine());
+    }
+
+    // Engel, kapı görsel olarak açıldıktan sonra kalkar.
+    IEnumerator OpenRoutine()
+    {
+        yield return PlayFrames(openingSprites);
+        blocker.enabled = false;
     }
 
     IEnumerator PlayFrames(Sprite[] frames)
