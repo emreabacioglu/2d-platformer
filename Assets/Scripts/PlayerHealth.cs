@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -8,9 +9,18 @@ public class PlayerHealth : MonoBehaviour
     public float knockbackForce = 6f;
     public float deathDelay = 1.5f;
     public Transform respawnPoint;
+    [Tooltip("Can bu orana düşünce \"az\" sayılır (can çubuğu uyarır, düşmanlar iksir düşürebilir)")]
+    [Range(0f, 1f)] public float lowHealthRatio = 0.4f;
+
+    [Tooltip("Kapalıysa ölünce yeniden doğmaz (WaveManager oyun sonu ekranını gösterir)")]
+    public bool respawnAfterDeath = true;
+
+    public event Action Damaged;
+    public event Action Died;
 
     public int CurrentHealth { get; private set; }
     public bool IsDead { get; private set; }
+    public bool IsLowHealth => !IsDead && CurrentHealth < maxHealth && CurrentHealth <= Mathf.CeilToInt(maxHealth * lowHealthRatio);
 
     Rigidbody2D rb;
     SpriteRenderer sr;
@@ -32,22 +42,32 @@ public class PlayerHealth : MonoBehaviour
         CurrentHealth = maxHealth;
     }
 
-    public void TakeDamage(int amount, Vector2 fromPosition)
+    public bool TakeDamage(int amount, Vector2 fromPosition)
     {
-        if (invincible || IsDead) return;
+        if (invincible || IsDead) return false;
         CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
         Debug.Log($"Oyuncu hasar aldı, can: {CurrentHealth}");
+        Damaged?.Invoke();
 
         if (CurrentHealth <= 0)
         {
             StartCoroutine(DieRoutine());
-            return;
+            return true;
         }
 
         if (animator != null && HasParam(animator, HitHash)) animator.SetTrigger(HitHash);
         Vector2 dir = ((Vector2)transform.position - fromPosition).normalized;
         rb.linearVelocity = new Vector2(Mathf.Sign(dir.x) * knockbackForce, knockbackForce * 0.75f);
         StartCoroutine(Invincibility());
+        return true;
+    }
+
+    /// <summary>Can zaten tamsa ya da oyuncu ölüyse false döner.</summary>
+    public bool Heal(int amount)
+    {
+        if (IsDead || CurrentHealth >= maxHealth) return false;
+        CurrentHealth = Mathf.Min(maxHealth, CurrentHealth + amount);
+        return true;
     }
 
     IEnumerator DieRoutine()
@@ -59,6 +79,8 @@ public class PlayerHealth : MonoBehaviour
         if (sr != null) sr.enabled = true;
         if (animator != null && HasParam(animator, DieHash)) animator.SetTrigger(DieHash);
 
+        Died?.Invoke();
+        if (!respawnAfterDeath) yield break;
         yield return new WaitForSeconds(deathDelay);
         Respawn();
     }

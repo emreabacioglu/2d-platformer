@@ -1,133 +1,157 @@
 using UnityEngine;
 
-public class SharkEnemy : MonoBehaviour
+/// <summary>
+/// Kovalama sırası kendisindeyse oyuncuyu kovalar, yaklaşınca hazırlanıp üzerine hücum eder.
+/// Sıra başka bir köpekbalığındaysa, oyuncunun olmadığı ve en az köpekbalığı bulunan platformda devriye gezer. Yalnızca hücum ederken hasar verir.
+/// </summary>
+public class SharkEnemy : EnemyBase
 {
-    [Header("Devriye")]
-    public Transform pointA;
-    public Transform pointB;
-    public float patrolDistance = 4f;
-    public float speed = 1.5f;
-    [Tooltip("Oyuncu bu mesafeye girince hızlanır (0 = kapalı)")]
-    public float chaseRange = 3f;
-    public float chaseSpeed = 3f;
-    [Tooltip("Sprite varsayılan olarak sağa bakıyorsa işaretle")]
-    public bool spriteFacesRight = false;
-
-    [Header("Salınım efekti")]
-    public float bobAmplitude = 0f;
-    public float bobFrequency = 2f;
-
-    [Header("Hasar")]
+    [Header("Hücum")]
+    [Tooltip("Hücum sırasında çarpınca verdiği hasar")]
     public int damage = 1;
-    public bool canBeStomped = true;
-    public float stompBounce = 10f;
+    [Tooltip("Aynı platformdaki oyuncu bu mesafeye girince hücuma hazırlanır")]
+    public float chargeRange = 4f;
+    public float chargeSpeed = 9f;
+    public float chargeDuration = 0.6f;
 
-    Vector2 a, b, target;
-    float baseY;
-    SpriteRenderer sr;
-    Animator animator;
-    bool dead;
+    [Header("Devriye (oyuncuyu başka bir köpekbalığı kovalarken)")]
+    [Tooltip("Devriye hızının normal hıza oranı")]
+    [Range(0.1f, 1f)] public float roamSpeed = 0.6f;
+    [Tooltip("Oyuncu bu kadar yakınına gelirse devriyedeyken de hücum eder")]
+    public float roamChargeRange = 2.5f;
+    [Tooltip("Başka bir platforma geçmeden önceki en kısa ve en uzun süre")]
+    public Vector2 roamTime = new Vector2(4f, 7f);
 
-    Transform player;
+    const float EdgeMargin = 0.6f;
 
-    static readonly int DieHash = Animator.StringToHash("Die");
-    static readonly int AttackHash = Animator.StringToHash("Attack");
+    float chargeDir;
+    float roamTimer;
+    float roamDir = 1f;
+    DamageOutline outline;
+    ParticleSystem dashTrail;
+    bool dashing;
 
-    void Start()
+    protected override string AnimationPrefix => "Shark";
+    protected override string AttackAnimation => "SharkDash";
+
+    protected override void Awake()
     {
-        sr = GetComponentInChildren<SpriteRenderer>();
-        animator = GetComponentInChildren<Animator>();
-        Vector2 p = transform.position;
-        a = pointA != null ? (Vector2)pointA.position : p + Vector2.left * patrolDistance;
-        b = pointB != null ? (Vector2)pointB.position : p + Vector2.right * patrolDistance;
-        target = b;
-        baseY = p.y;
-        var pc = FindAnyObjectByType<PlayerController>();
-        if (pc != null) player = pc.transform;
+        base.Awake();
+        if (Sprite != null)
+        {
+            outline = DamageOutline.Add(Sprite);
+            outline.Visible = false;
+        }
+        dashTrail = EffectBurst.CreateTrail(transform, new Color(1f, 0.2f, 0.15f), 70f, 1.5f, 0.16f, -0.1f, 0.3f);
     }
 
+    // Çerçeve ve iz yalnızca hasar verebildiği sürede, yani hücum ederken görünür.
     void Update()
     {
-        if (dead) return;
-
-        Vector2 pos = transform.position;
-        pos.y = baseY;
-        float currentSpeed = speed;
-        if (player != null && chaseRange > 0f &&
-            Mathf.Abs(player.position.x - pos.x) < chaseRange &&
-            Mathf.Abs(player.position.y - pos.y) < 1.5f &&
-            player.position.x > Mathf.Min(a.x, b.x) && player.position.x < Mathf.Max(a.x, b.x))
-        {
-            target = player.position.x > pos.x ? (a.x > b.x ? a : b) : (a.x < b.x ? a : b);
-            currentSpeed = chaseSpeed;
-        }
-        Vector2 next = Vector2.MoveTowards(pos, new Vector2(target.x, baseY), currentSpeed * Time.deltaTime);
-        next.y = baseY + Mathf.Sin(Time.time * bobFrequency) * bobAmplitude;
-        transform.position = next;
-
-        if (Mathf.Abs(next.x - target.x) < 0.05f)
-            target = target == a ? b : a;
-
-        if (sr != null)
-        {
-            bool movingRight = target.x > next.x;
-            sr.flipX = spriteFacesRight ? !movingRight : movingRight;
-        }
+        bool nowDashing = state == State.Attack && !IsDead;
+        if (nowDashing == dashing) return;
+        dashing = nowDashing;
+        if (outline != null) outline.Visible = dashing;
+        if (dashTrail == null) return;
+        if (dashing) dashTrail.Play();
+        else dashTrail.Stop(true, ParticleSystemStopBehavior.StopEmitting);
     }
 
-    void OnTriggerEnter2D(Collider2D other) => HandleHit(other);
-    void OnCollisionEnter2D(Collision2D col) => HandleHit(col.collider);
-
-    void HandleHit(Collider2D other)
+    protected override void Move()
     {
-        if (dead) return;
-        var health = other.GetComponentInParent<PlayerHealth>();
-        if (health == null) return;
+        if (!grounded) return; // Havadayken zıplama hızı korunur.
+        if (!HasTarget) { Walk(0f); return; }
 
-        var playerRb = other.attachedRigidbody;
-        bool fromAbove = playerRb != null &&
-                         playerRb.linearVelocity.y < 0f &&
-                         other.bounds.min.y > GetComponent<Collider2D>().bounds.center.y;
-
-        if (canBeStomped && fromAbove)
-        {
-            var pc = other.GetComponentInParent<PlayerController>();
-            if (pc != null) pc.Bounce(stompBounce);
-            Die();
-        }
-        else
-        {
-            if (animator != null && HasParam(animator, AttackHash)) animator.SetTrigger(AttackHash);
-            health.TakeDamage(damage, transform.position);
-        }
+        var myNode = PlatformNode.StandingOn(Feet);
+        if (IsChaser) { roamGoal = null; Chase(myNode); }
+        else Roam(myNode);
     }
 
-    void Die()
+    void Chase(PlatformNode myNode)
     {
-        dead = true;
-        foreach (var c in GetComponentsInChildren<Collider2D>()) c.enabled = false;
-        if (animator != null && HasParam(animator, DieHash))
+        if (myNode != null && playerNode != null && myNode != playerNode)
         {
-            animator.SetTrigger(DieHash);
-            Destroy(gameObject, 0.6f);
+            var next = myNode.NextTowards(playerNode);
+            if (next != null)
+            {
+                // Aşağı inerken oyuncuya yakın kenarı seç.
+                float side = playerCol.bounds.center.x > myNode.transform.position.x ? 1f : -1f;
+                TravelTo(myNode, next, side);
+                return;
+            }
         }
-        else Destroy(gameObject);
+
+        if (TryStartAttack()) return;
+        float toPlayer = ToPlayer.x;
+        Walk(Mathf.Abs(toPlayer) > 0.2f ? Mathf.Sign(toPlayer) : 0f);
     }
 
-    static bool HasParam(Animator an, int hash)
+    // ---- Devriye ----
+
+    void Roam(PlatformNode myNode)
     {
-        foreach (var p in an.parameters) if (p.nameHash == hash) return true;
-        return false;
+        if (TryStartAttack()) return;
+
+        roamTimer -= Time.fixedDeltaTime;
+        if (roamGoal == null || roamGoal == playerNode || roamTimer <= 0f)
+        {
+            roamTimer = Random.Range(roamTime.x, roamTime.y);
+            PickRoamGoal();
+        }
+
+        if (myNode != null && roamGoal != null && myNode != roamGoal)
+        {
+            var next = myNode.NextTowards(roamGoal);
+            if (next != null)
+            {
+                float side = roamGoal.transform.position.x >= myNode.transform.position.x ? 1f : -1f;
+                TravelTo(myNode, next, side);
+                return;
+            }
+        }
+
+        // Platformun kenarına gelince geri dön.
+        if (myNode != null)
+        {
+            if (Feet.x > myNode.Right - EdgeMargin) roamDir = -1f;
+            else if (Feet.x < myNode.Left + EdgeMargin) roamDir = 1f;
+        }
+        Walk(roamDir * roamSpeed);
+    }
+
+    // ---- Hücum ----
+
+    protected override bool CanAttack()
+    {
+        // Devriyedeyken yalnızca dibine gelen oyuncuya, o da kovalayan saldırmıyorsa hücum eder.
+        if (!IsChaser && ChaserIsAttacking) return false;
+        float range = IsChaser ? chargeRange : roamChargeRange;
+        return Mathf.Abs(ToPlayer.x) < range && Mathf.Abs(ToPlayer.y) < 0.8f;
+    }
+
+    protected override void BeginAttack(float direction)
+    {
+        ResetColor(); // Kızarıklık yalnızca hazırlık uyarısıdır.
+        chargeDir = direction;
+        EnterAttack(chargeDuration);
+        rb.linearVelocity = new Vector2(chargeDir * chargeSpeed, rb.linearVelocity.y);
+    }
+
+    protected override void UpdateAttack()
+    {
+        bool hitWall = rb.linearVelocity.x * chargeDir < chargeSpeed * 0.1f;
+        if (stateTimer <= 0f || hitWall) { EndAttack(); return; }
+        rb.linearVelocity = new Vector2(chargeDir * chargeSpeed, rb.linearVelocity.y);
+    }
+
+    protected override void OnTouchPlayer()
+    {
+        if (state == State.Attack) player.TakeDamage(damage, transform.position);
     }
 
     void OnDrawGizmosSelected()
     {
-        Vector3 p = transform.position;
-        Vector3 l = pointA != null ? pointA.position : p + Vector3.left * patrolDistance;
-        Vector3 r = pointB != null ? pointB.position : p + Vector3.right * patrolDistance;
         Gizmos.color = Color.red;
-        Gizmos.DrawLine(l, r);
-        Gizmos.DrawWireSphere(l, 0.2f);
-        Gizmos.DrawWireSphere(r, 0.2f);
+        Gizmos.DrawLine(transform.position + Vector3.left * chargeRange, transform.position + Vector3.right * chargeRange);
     }
 }

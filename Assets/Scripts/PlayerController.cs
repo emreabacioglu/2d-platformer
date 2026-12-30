@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -16,23 +17,56 @@ public class PlayerController : MonoBehaviour
 
     [Header("Zemin Kontrolü")]
     public Transform groundCheck;
+    [Tooltip("Zemin kontrolünün ayakların altına ve üstüne uzandığı mesafe; genişliği collider'dan alınır")]
     public float groundCheckRadius = 0.15f;
     public LayerMask groundLayer;
+
+    [Header("Saldırı")]
+    [Tooltip("Saldırı animasyonlarının süresiyle aynı olmalı")]
+    public float attackDuration = 0.25f;
+    [Tooltip("Saldırı başladıktan ne kadar sonra hasar vermeye başlar")]
+    public float attackHitDelay = 0.08f;
+    [Tooltip("Bu süre içinde tekrar saldırılırsa kombo devam eder")]
+    public float comboResetTime = 0.4f;
+    [Tooltip("Saldırı bitmeden basılan saldırıyı hatırlama süresi")]
+    public float attackBufferTime = 0.2f;
+    [Tooltip("Sağa bakarken vuruş alanının merkezi (sola bakınca aynalanır)")]
+    public Vector2 attackOffset = new Vector2(0.65f, 0f);
+    public Vector2 attackSize = new Vector2(0.8f, 0.9f);
+    public int attackDamage = 1;
 
     [Header("Animasyon")]
     public Animator animator;
 
     Rigidbody2D rb;
     SpriteRenderer sr;
+    Collider2D col;
     float inputX;
     bool isGrounded;
     float coyoteCounter;
     float jumpBufferCounter;
     bool controlsEnabled = true;
+    float attackTimer;
+    float attackBufferCounter;
+    float comboTimer;
+    int comboStep;
+    bool lastAttackInAir;
+    readonly HashSet<EnemyBase> hitThisSwing = new HashSet<EnemyBase>();
+
+    bool IsAttacking => attackTimer > 0f;
+    bool FacingLeft => sr != null && sr.flipX;
 
     static readonly int SpeedHash = Animator.StringToHash("Speed");
     static readonly int GroundedHash = Animator.StringToHash("IsGrounded");
     static readonly int VelYHash = Animator.StringToHash("VelocityY");
+    static readonly int[] GroundAttackStates =
+    {
+        Animator.StringToHash("Attack1"), Animator.StringToHash("Attack2"), Animator.StringToHash("Attack3")
+    };
+    static readonly int[] AirAttackStates =
+    {
+        Animator.StringToHash("AirAttack1"), Animator.StringToHash("AirAttack2")
+    };
 
     void Awake()
     {
@@ -40,6 +74,9 @@ public class PlayerController : MonoBehaviour
         sr = GetComponentInChildren<SpriteRenderer>();
         if (animator == null) animator = GetComponentInChildren<Animator>();
         rb.freezeRotation = true;
+        // Sürtünme olmazsa duvara doğru basılı tutunca karakter yapışmaz, aşağı kayar.
+        col = GetComponent<Collider2D>();
+        col.sharedMaterial = new PhysicsMaterial2D("PlayerNoFriction") { friction = 0f, bounciness = 0f };
     }
 
     void Update()
@@ -63,7 +100,10 @@ public class PlayerController : MonoBehaviour
         if (ReadJumpReleased() && rb.linearVelocity.y > 0f)
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * 0.5f);
 
-        if (sr != null && inputX != 0) sr.flipX = inputX < 0;
+        // Saldırı sırasında yön kilitli kalır.
+        attackTimer -= Time.deltaTime;
+        if (sr != null && inputX != 0 && !IsAttacking) sr.flipX = inputX < 0;
+        UpdateAttack();
 
         if (animator != null)
         {
@@ -75,17 +115,69 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        isGrounded = groundCheck != null &&
-                     Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        // Yükselirken yerde sayılmaz; tek yönlü platformların içinden geçerken tekrar zıplanamaz.
+        isGrounded = groundCheck != null && rb.linearVelocity.y < 0.1f &&
+                     Physics2D.OverlapBox(groundCheck.position, GroundCheckSize(), 0f, groundLayer);
         if (controlsEnabled)
             rb.linearVelocity = new Vector2(inputX * moveSpeed, rb.linearVelocity.y);
+
+        if (IsAttacking && attackDuration - attackTimer >= attackHitDelay) HitEnemies();
     }
 
-    public void SetControls(bool enabled) => controlsEnabled = enabled;
+    // Collider kadar geniş olmalı: platform kenarında dururken de yerde sayılsın. Duvara değmemesi için biraz dar.
+    Vector2 GroundCheckSize() => new Vector2(col.bounds.size.x * 0.9f, groundCheckRadius * 2f);
+
+    void UpdateAttack()
+    {
+        comboTimer -= Time.deltaTime;
+        if (ReadAttackPressed()) attackBufferCounter = attackBufferTime;
+        else attackBufferCounter -= Time.deltaTime;
+
+        if (attackBufferCounter <= 0f || IsAttacking) return;
+
+        bool inAir = !isGrounded;
+        int[] states = inAir ? AirAttackStates : GroundAttackStates;
+        bool continueCombo = comboTimer > 0f && inAir == lastAttackInAir;
+        comboStep = continueCombo ? (comboStep + 1) % states.Length : 0;
+        lastAttackInAir = inAir;
+
+        attackBufferCounter = 0f;
+        attackTimer = attackDuration;
+        hitThisSwing.Clear();
+        comboTimer = attackDuration + comboResetTime;
+        if (animator != null) animator.Play(states[comboStep], 0, 0f);
+    }
+
+    Vector2 AttackCenter()
+    {
+        float side = FacingLeft ? -1f : 1f;
+        return (Vector2)transform.position + new Vector2(attackOffset.x * side, attackOffset.y);
+    }
+
+    void HitEnemies()
+    {
+        foreach (var hit in Physics2D.OverlapBoxAll(AttackCenter(), attackSize, 0f))
+        {
+            var enemy = hit.GetComponentInParent<EnemyBase>();
+            // Her savuruş aynı düşmana yalnızca bir kez vurur.
+            if (enemy != null && hitThisSwing.Add(enemy)) enemy.TakeHit(attackDamage);
+        }
+    }
+
+    public void SetControls(bool enabled)
+    {
+        controlsEnabled = enabled;
+        if (!enabled)
+        {
+            attackTimer = 0f;
+            attackBufferCounter = 0f;
+            comboTimer = 0f;
+        }
+    }
 
     public void Bounce(float force) => rb.linearVelocity = new Vector2(rb.linearVelocity.x, force);
 
-    float ReadHorizontal()
+    public float ReadHorizontal()
     {
 #if ENABLE_INPUT_SYSTEM
         var k = Keyboard.current;
@@ -99,7 +191,7 @@ public class PlayerController : MonoBehaviour
 #endif
     }
 
-    bool ReadJumpPressed()
+    public bool ReadJumpPressed()
     {
 #if ENABLE_INPUT_SYSTEM
         var k = Keyboard.current;
@@ -119,10 +211,25 @@ public class PlayerController : MonoBehaviour
 #endif
     }
 
+    public bool ReadAttackPressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        var k = Keyboard.current;
+        var m = Mouse.current;
+        return (k != null && k.jKey.wasPressedThisFrame) || (m != null && m.leftButton.wasPressedThisFrame);
+#else
+        return Input.GetButtonDown("Fire1");
+#endif
+    }
+
     void OnDrawGizmosSelected()
     {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireCube(AttackCenter(), attackSize);
+
         if (groundCheck == null) return;
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+        if (col == null) col = GetComponent<Collider2D>();
+        if (col != null) Gizmos.DrawWireCube(groundCheck.position, GroundCheckSize());
     }
 }

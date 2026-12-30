@@ -1,0 +1,188 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5400000000000001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5400000000000005}
+  - component: {fileID: 5400000000000004}
+  - component: {fileID: 5400000000000002}
+  - component: {fileID: 5400000000000006}
+  - component: {fileID: 5400000000000007}
+  - component: {fileID: 5400000000000008}
+  m_Layer: 0
+  m_Name: Game Systems
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &5400000000000002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5400000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de7bd1da3e14a313691783516faa130c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  barStart: {fileID: 21300000, guid: bbd76266d3e684061b6542c5444fe72e, type: 3}
+  barMiddle: {fileID: 21300000, guid: 3b01f75e8810d4c1b838f38dceb857e3, type: 3}
+  barEnd: {fileID: 21300000, guid: 65dbd6bc7e5074004b323de93e81079e, type: 3}
+--- !u!114 &5400000000000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5400000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75bfd2c27832bcdd9431e77e117c60f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  healthPickupPrefab: {fileID: 5300000000000002, guid: 157f6c25446189ddf2bb9c3aa65af737, type: 3}
+--- !u!114 &5400000000000006
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5400000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71b565e9012557339311ecc44595c9ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &5400000000000007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5400000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f210862a31ab3b1643ae0120abdd7927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &5400000000000008
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5400000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e94a370670b1cfd37c68acc010bda140, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  waves:
+  - sharks: 1
+    crabs: 0
+    skulls: 0
+    skullLifetime: 0
+    anchors: 0
+    cannon: 0
+    showControls: 1
+    message: 
+  - sharks: 2
+    crabs: 0
+    skulls: 0
+    skullLifetime: 0
+    anchors: 0
+    cannon: 0
+    showControls: 0
+    message: 
+  - sharks: 1
+    crabs: 1
+    skulls: 0
+    skullLifetime: 0
+    anchors: 0
+    cannon: 0
+    showControls: 0
+    message: 
+  - sharks: 1
+    crabs: 2
+    skulls: 0
+    skullLifetime: 0
+    anchors: 0
+    cannon: 0
+    showControls: 0
+    message: 
+  - sharks: 0
+    crabs: 0
+    skulls: 1
+    skullLifetime: 0
+    anchors: 1
+    cannon: 0
+    showControls: 0
+    message: Get golden skulls for a higher score!
+  - sharks: 2
+    crabs: 1
+    skulls: 1
+    skullLifetime: 12
+    anchors: 0
+    cannon: 0
+    showControls: 0
+    message: 
+  - sharks: 1
+    crabs: 1
+    skulls: 2
+    skullLifetime: 12
+    anchors: 2
+    cannon: 0
+    showControls: 0
+    message: 
+  - sharks: 2
+    crabs: 2
+    skulls: 1
+    skullLifetime: 12
+    anchors: 0
+    cannon: 0
+    showControls: 0
+    message: 
+  - sharks: 1
+    crabs: 2
+    skulls: 2
+    skullLifetime: 12
+    anchors: 0
+    cannon: 0
+    showControls: 0
+    message: 
+  - sharks: 2
+    crabs: 2
+    skulls: 1
+    skullLifetime: 12
+    anchors: 0
+    cannon: 1
+    showControls: 0
+    message: 
+  sharkPrefab: {fileID: 5900000000000002, guid: 00639ad9778a82588924532f4a6d88cd, type: 3}
+  crabPrefab: {fileID: 5200000000000002, guid: 89e4585f2301b4fb79ab633f2cb4fcdd, type: 3}
+  skullPrefab: {fileID: 5800000000000002, guid: 0d0a787d129f71266e4acbfae5d69aab, type: 3}
+  anchorPrefab: {fileID: 5500000000000012, guid: cda59d665f886ac343c119a7aba6282c, type: 3}
+  cannonPrefab: {fileID: 5700000000000012, guid: 67a8c3315c8f023ab45b84e0cd5a02f1, type: 3}
+--- !u!4 &5400000000000005
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5400000000000001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
