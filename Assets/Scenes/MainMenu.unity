@@ -301,7 +301,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   title: Treasure Island
-  levelScene: Level1
+  levelScene: Room1
   music: {fileID: 0}
   oceanSound: {fileID: 0}
   selectSound: {fileID: 0}
