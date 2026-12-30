@@ -23,6 +23,8 @@ public class TutorialBoard : MonoBehaviour
     float y;
 
     public float Height => rect.sizeDelta.y;
+    /// <summary>Yerine oturmuş levhanın sağ kenarının ekranın solundan uzaklığı.</summary>
+    public float RightEdge => LeftMargin + rect.sizeDelta.x;
     /// <summary>Levhanın üst kenarının ekranın üstünden uzaklığı.</summary>
     public float Top { get; set; }
 

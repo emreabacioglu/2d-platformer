@@ -64,6 +64,8 @@ public class WaveManager : MonoBehaviour
     // Çapanın dümeni platformun üst yüzeyinden bu kadar aşağıda, platformun içindedir.
     const float HubDepth = 0.2f;
     const float CannonDropHeight = 9f;
+    // Kafatasının görselini, süre çubuğunu ve süzülmesini kapsayan yarıçap.
+    const float SkullMargin = 0.8f;
 
     EnemySpawner spawner;
     ScoreTracker score;
@@ -264,13 +266,22 @@ public class WaveManager : MonoBehaviour
     {
         var nodes = NodesByHeight();
         if (nodes.Count == 0) return;
-        // İlk kafatası en yüksek platformda, çapanın süpürdüğü kenarda durur; süreliler rastgele platformlarda çıkar.
+        // Süresiz kafatası uygun olan en yüksek platformun sağ kenarında durur; süreliler rastgele platformlarda çıkar.
         int first = wave.skullLifetime > 0f ? UnityEngine.Random.Range(0, nodes.Count) : 0;
-        for (int i = 0; i < wave.skulls; i++)
+        // Öğretici levhanın altında kalan yerler atlanır, sıradaki platform denenir.
+        var free = new List<Vector3>();
+        var covered = new List<Vector3>();
+        for (int i = 0; i < nodes.Count; i++)
         {
             var node = nodes[(first + i) % nodes.Count];
             float x = wave.skullLifetime <= 0f ? node.Right - 0.3f : UnityEngine.Random.Range(node.Left + 0.5f, node.Right - 0.5f);
-            var skull = Instantiate(skullPrefab, new Vector3(x, node.SurfaceY + 0.8f, 0f), Quaternion.identity);
+            var position = new Vector3(x, node.SurfaceY + 0.8f, 0f);
+            (ui.IsUnderBoard(position, SkullMargin) ? covered : free).Add(position);
+        }
+        var spots = free.Count > 0 ? free : covered;
+        for (int i = 0; i < wave.skulls; i++)
+        {
+            var skull = Instantiate(skullPrefab, spots[i % spots.Count], Quaternion.identity);
             skull.expires = wave.skullLifetime > 0f;
             if (skull.expires) skull.lifetime = wave.skullLifetime;
             skulls.Add(skull);

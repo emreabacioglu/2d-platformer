@@ -13,9 +13,11 @@ public abstract class EnemyBase : MonoBehaviour
     protected enum State { Move, Telegraph, Attack, Recover, Hurt }
 
     [Header("Can")]
-    [Min(1)] public int maxHealth = 5;
+    [Min(1)] public int maxHealth = 7;
     [Tooltip("Hasar alınca sersemleme süresi (hasar animasyonu 0.4 sn)")]
     public float hurtTime = 0.4f;
+    [Tooltip("Sersemleme bittikten sonra yeniden sersemletilemeyeceği süre; bu sürede de hasar alır")]
+    [Min(0f)] public float stunImmunityTime = 1.5f;
 
     [Header("Hareket")]
     [FormerlySerializedAs("chaseSpeed")] public float moveSpeed = 3f;
@@ -65,6 +67,8 @@ public abstract class EnemyBase : MonoBehaviour
     Color normalColor = Color.white;
     float jumpTimer;
     float recoveryLeft;
+    float stunImmunity;
+    bool hitWhileRecovering;
     bool dead;
     int runAnimation, telegraphAnimation, attackAnimation, recoverAnimation, hitAnimation;
 
@@ -174,6 +178,7 @@ public abstract class EnemyBase : MonoBehaviour
         stateTimer -= Time.fixedDeltaTime;
         cooldownTimer -= Time.fixedDeltaTime;
         jumpTimer -= Time.fixedDeltaTime;
+        stunImmunity -= Time.fixedDeltaTime;
         TrackPlayerNode();
         if (Chaser == null) PickChaser(null);
 
@@ -278,7 +283,9 @@ public abstract class EnemyBase : MonoBehaviour
     {
         if (grounded) Walk(0f);
         if (stateTimer > 0f) return;
-        cooldownTimer = attackCooldown;
+        // Toparlanırken vurulduysa beklemeden karşılık verebilir.
+        cooldownTimer = hitWhileRecovering ? 0f : attackCooldown;
+        hitWhileRecovering = false;
         Enter(State.Move, 0f, runAnimation);
     }
 
@@ -296,8 +303,11 @@ public abstract class EnemyBase : MonoBehaviour
         else if (TryStartAttack()) return;
 
         if (stateTimer > 0f) return;
-        if (recoveryLeft > 0f) Enter(State.Recover, recoveryLeft, recoverAnimation);
-        else Enter(State.Move, 0f, runAnimation);
+        if (recoveryLeft > 0f) { Enter(State.Recover, recoveryLeft, recoverAnimation); return; }
+        // Sersemleme bitince beklemeden karşılık verebilir.
+        cooldownTimer = 0f;
+        hitWhileRecovering = false;
+        Enter(State.Move, 0f, runAnimation);
     }
 
     void Enter(State next, float duration, int animation)
@@ -382,7 +392,12 @@ public abstract class EnemyBase : MonoBehaviour
         // Saldırıya hazırlanırken ve saldırırken hasar alır ama durdurulamaz.
         if (state == State.Telegraph || state == State.Attack) return;
 
-        if (state != State.Hurt) recoveryLeft = state == State.Recover ? stateTimer : 0f;
+        if (state == State.Recover) hitWhileRecovering = true;
+        // Art arda vuruşlar sersemlemeyi uzatmaz ve hemen yeniden başlatmaz.
+        if (state == State.Hurt || stunImmunity > 0f) return;
+
+        stunImmunity = hurtTime + stunImmunityTime;
+        recoveryLeft = state == State.Recover ? stateTimer : 0f;
         Enter(State.Hurt, hurtTime, hitAnimation);
     }
 

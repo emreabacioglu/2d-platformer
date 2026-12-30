@@ -29,6 +29,8 @@ public class GameUi : MonoBehaviour
     public Sprite potionIcon;
     public string potionMessage = "Grab potions to restore health!";
 
+    const float BoardGap = 8f;
+    const float PotionBoardRight = 6.2f; // İksir levhasının sağ kenarı (levha parçası cinsinden, sol boşluk dahil).
     const int MessageWidth = 115; // Öğretici satırlarının en fazla genişliği (sprite pikseli).
 
     static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
@@ -140,6 +142,33 @@ public class GameUi : MonoBehaviour
         return board;
     }
 
+    /// <summary>
+    /// Dünyadaki bu nokta (çevresindeki margin kadar boşlukla) öğretici levhaların altında kalır mı?
+    /// İksir levhası henüz gösterilmediyse her an çıkabileceği için onun yeri de dolu sayılır.
+    /// </summary>
+    public bool IsUnderBoard(Vector3 worldPosition, float margin)
+    {
+        var cam = Camera.main;
+        if (cam == null) return false;
+        float scale = canvas.GetComponent<Canvas>().scaleFactor;
+        Vector2 min = cam.WorldToScreenPoint(worldPosition - new Vector3(margin, margin, 0f)) / scale;
+        Vector2 max = cam.WorldToScreenPoint(worldPosition + new Vector3(margin, margin, 0f)) / scale;
+        float screenTop = Screen.height / scale;
+
+        float top = tutorialTop;
+        foreach (var board in boards)
+        {
+            if (board == null) continue;
+            if (Covers(top, board.Height, board.RightEdge)) return true;
+            top += board.Height + BoardGap;
+        }
+        float tile = WoodUi.Tile * pixelScale;
+        return !potionLearned && potionBoard == null && Covers(top, 2f * tile, PotionBoardRight * tile);
+
+        bool Covers(float boardTop, float height, float right) =>
+            min.x < right && max.y > screenTop - boardTop - height && min.y < screenTop - boardTop;
+    }
+
     // Aynı anda açık levhalar alt alta dizilir.
     void StackBoards()
     {
@@ -148,7 +177,7 @@ public class GameUi : MonoBehaviour
         foreach (var board in boards)
         {
             board.Top = top;
-            top += board.Height + 8f;
+            top += board.Height + BoardGap;
         }
     }
 

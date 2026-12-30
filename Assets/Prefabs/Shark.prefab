@@ -32,7 +32,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18f611e456188bb45b93d19dfa29953f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SharkEnemy
-  maxHealth: 5
+  maxHealth: 7
   hurtTime: 0.4
   moveSpeed: 3
   acceleration: 20

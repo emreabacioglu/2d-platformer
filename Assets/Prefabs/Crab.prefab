@@ -32,7 +32,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfe94825a17ae6f4b1ec5d81dd378886, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  maxHealth: 5
+  maxHealth: 7
   moveSpeed: 3.5
   projectilePrefab: {fileID: 5100000000000002, guid: 87b520f11814ee78e459ee754c40b0c3, type: 3}
 --- !u!61 &5200000000000003
