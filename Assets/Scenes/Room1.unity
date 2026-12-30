@@ -3649,7 +3649,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e175d239dc6bd7643a1c1c0fdb0b64f0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
-  maxHealth: 50
+  maxHealth: 8
   invincibleTime: 1
   knockbackForce: 6
   deathDelay: 1.5

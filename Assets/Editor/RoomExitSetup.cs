@@ -26,11 +26,13 @@ public static class RoomExitSetup
     {
         var player = Object.FindAnyObjectByType<PlayerHealth>();
         var waveManager = Object.FindAnyObjectByType<WaveManager>();
-        var groundCollider = Object.FindAnyObjectByType<TilemapCollider2D>();
+        // Zemin: Ground katmanındaki collider'lı tilemap (sahnede başka collider'lı tilemap olabilir).
+        int groundLayer = LayerMask.NameToLayer("Ground");
+        var groundCollider = Object.FindObjectsByType<TilemapCollider2D>().FirstOrDefault(c => c.gameObject.layer == groundLayer);
         var nodes = Object.FindObjectsByType<PlatformNode>().OrderBy(node => node.SurfaceY).ToList();
         if (player == null || waveManager == null || groundCollider == null || nodes.Count == 0)
         {
-            EditorUtility.DisplayDialog(Title, "Open Room1 first: no player, Wave Manager, ground tilemap or platform node was found in this scene.", "OK");
+            EditorUtility.DisplayDialog(Title, "Open a room scene first: no player, Wave Manager, ground tilemap (on the Ground layer) or platform node was found in this scene.", "OK");
             return;
         }
 
