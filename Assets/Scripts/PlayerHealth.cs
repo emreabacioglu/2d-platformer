@@ -39,7 +39,19 @@ public class PlayerHealth : MonoBehaviour
         animator = GetComponentInChildren<Animator>();
         controller = GetComponent<PlayerController>();
         startPos = transform.position;
-        CurrentHealth = maxHealth;
+
+        // Koşunun ilk sahnesi Player'ın kendi değerini kullanır; sonraki sahneler taşınan değerleri alır.
+        var run = RunState.Instance;
+        if (run.HasHealth)
+        {
+            maxHealth = run.MaxHealth;
+            CurrentHealth = Mathf.Clamp(run.CurrentHealth, 1, maxHealth);
+        }
+        else
+        {
+            CurrentHealth = maxHealth;
+            run.InitHealth(maxHealth, CurrentHealth);
+        }
     }
 
     public bool TakeDamage(int amount, Vector2 fromPosition)

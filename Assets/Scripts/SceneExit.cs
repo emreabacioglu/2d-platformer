@@ -16,13 +16,15 @@ public class SceneExit : MonoBehaviour
 
     void OnTriggerEnter2D(Collider2D other)
     {
-        if (loading || other.GetComponentInParent<PlayerHealth>() == null) return;
+        var player = other.GetComponentInParent<PlayerHealth>();
+        if (loading || player == null) return;
         if (!Application.CanStreamedLevelBeLoaded(nextScene))
         {
             Debug.LogError($"Scene '{nextScene}' can't be loaded: check the name and that it is in the build list.");
             return;
         }
         loading = true;
+        RunState.Instance.SaveHealth(player.maxHealth, player.CurrentHealth); // Can sonraki sahneye taşınır.
         SceneManager.LoadScene(nextScene);
     }
 }
