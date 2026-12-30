@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>Can iksiri: düştüğü yerde süzülür, canı eksik olan oyuncu dokununca iyileştirir.</summary>
@@ -15,6 +16,9 @@ public class HealthPickup : MonoBehaviour
     public Sprite[] idleSprites;
     public Sprite[] collectSprites;
     public float frameTime = 0.1f;
+
+    public static event Action<HealthPickup> Appeared;
+    public static event Action<HealthPickup> Collected;
 
     const float Gravity = 20f;
     const float HoverHeight = 0.4f;
@@ -38,6 +42,7 @@ public class HealthPickup : MonoBehaviour
         player = FindAnyObjectByType<PlayerHealth>();
         if (player != null) playerCol = player.GetComponent<Collider2D>();
         EffectBurst.Play(transform.position, effectColor, 12, 3f);
+        Appeared?.Invoke(this);
     }
 
     void Update()
@@ -95,6 +100,7 @@ public class HealthPickup : MonoBehaviour
         sr.enabled = true;
         sr.sortingOrder = 3;
         EffectBurst.Play(player.transform.position, effectColor, 18, 2.5f, gravity: -0.5f);
+        Collected?.Invoke(this);
     }
 
     // Oyuncunun üzerinde yükselen ışık sütunları.

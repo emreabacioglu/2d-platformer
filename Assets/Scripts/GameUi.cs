@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -6,146 +7,241 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 #endif
 
-/// <summary>Öğretici yazılar, dalga ve puan göstergeleri ile sonuç ekranı.</summary>
+/// <summary>Öğretici levhalar, dalga ve puan göstergeleri ile sonuç ekranı.</summary>
 public class GameUi : MonoBehaviour
 {
-    public Color textColor = Color.white;
-    public Color goldColor = new Color(1f, 0.8f, 0.25f);
-    [Tooltip("Öğretici yazıların ekran ortasından yüksekliği (1920x1080 ekranda piksel)")]
-    public float tutorialHeight = 170f;
-    [Tooltip("Tuşa basılınca yazının altın rengiyle kaybolma süresi")]
-    public float fadeTime = 0.9f;
+    [Header("Wood and Paper UI parçaları (1-12)")]
+    public Sprite[] tutorialBoard;
+    public Sprite[] panelBoard;
+    [Tooltip("Şeridin sol ucu, ortası ve sağ ucu")]
+    public Sprite[] ribbon;
+
+    [Header("Boyut")]
+    [Tooltip("1920x1080 ekranda bir sprite pikselinin boyutu")]
+    public float pixelScale = 4f;
+    [Tooltip("İlk öğretici levhanın ekranın üstünden uzaklığı (can çubuğunun altı)")]
+    public float tutorialTop = 150f;
+
+    [Header("Can iksiri öğreticisi")]
+    public Sprite potionIcon;
+    public string potionMessage = "Grab potions to restore health!";
+
+    const int MessageWidth = 115; // Öğretici satırlarının en fazla genişliği (sprite pikseli).
+
+    static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
 
     ScoreTracker score;
     PlayerController controls;
-    Font font;
-    RectTransform canvas, tutorial;
-    Text waveText, statsText, bannerText, message;
-    Text moveText, jumpText, attackText;
-    bool resultsShown;
+    RectTransform canvas;
+    PixelText waveText, skullText, timeText, waveBanner;
+    readonly List<TutorialBoard> boards = new List<TutorialBoard>();
+    TutorialBoard controlsBoard, messageBoard, potionBoard;
+    readonly bool[] controlsDone = new bool[3];
+    HealthPickup firstPotion;
+    bool potionLearned;
+    bool resultsOpen;
+    bool canRestart;
 
     void Awake()
     {
         score = GetComponent<ScoreTracker>();
         controls = FindAnyObjectByType<PlayerController>();
-        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         BuildCanvas();
+    }
+
+    void OnEnable()
+    {
+        HealthPickup.Appeared += OnPotionAppeared;
+        HealthPickup.Collected += OnPotionCollected;
+    }
+
+    void OnDisable()
+    {
+        HealthPickup.Appeared -= OnPotionAppeared;
+        HealthPickup.Collected -= OnPotionCollected;
     }
 
     void Update()
     {
-        statsText.text = $"Skulls  {score.Skulls}     Time  {score.TimeText}";
-        tutorial.anchoredPosition = new Vector2(0f, tutorialHeight + Mathf.Sin(Time.time * 2.5f) * 8f);
+        skullText.Content = $"☠ {score.Skulls}";
+        timeText.Content = $"⌛ {score.TimeText}";
+        UpdateControls();
 
-        if (controls != null)
+        // İlk iksir alınmadan kaybolduysa levha gider, bir sonraki iksirde yeniden gelir.
+        if (potionBoard != null && firstPotion == null)
         {
-            if (moveText != null && controls.ReadHorizontal() != 0f) Complete(ref moveText);
-            if (jumpText != null && controls.ReadJumpPressed()) Complete(ref jumpText);
-            if (attackText != null && controls.ReadAttackPressed()) Complete(ref attackText);
+            potionBoard.Dismiss();
+            potionBoard = null;
         }
-        if (resultsShown && RestartPressed()) Restart();
+
+        StackBoards();
+        if (canRestart && RestartPressed()) Restart();
     }
 
     // ---- Öğretici ----
 
     public void ShowControls()
     {
-        moveText = CreateText("Move Hint", tutorial, "A / D  or  Arrow Keys  to move", 44, new Vector2(0f, 70f));
-        jumpText = CreateText("Jump Hint", tutorial, "Space  to jump", 44, Vector2.zero);
-        attackText = CreateText("Attack Hint", tutorial, "J  to attack", 44, new Vector2(0f, -70f));
+        controlsBoard = AddBoard(null, "A/D or arrows: move", "Space: jump", "J: attack");
     }
 
-    public void ShowMessage(string text)
+    void UpdateControls()
+    {
+        if (controlsBoard == null || controls == null) return;
+        CheckControl(0, controls.ReadHorizontal() != 0f);
+        CheckControl(1, controls.ReadJumpPressed());
+        CheckControl(2, controls.ReadAttackPressed());
+        if (!controlsDone[0] || !controlsDone[1] || !controlsDone[2]) return;
+        controlsBoard.Complete();
+        controlsBoard = null;
+    }
+
+    void CheckControl(int index, bool pressed)
+    {
+        if (controlsDone[index] || !pressed) return;
+        controlsDone[index] = true;
+        controlsBoard.CompleteLine(index);
+    }
+
+    public void ShowMessage(string text, Sprite icon)
     {
         HideMessage();
-        // Kullanılmamış tuş ipuçları mesajın üzerine binmesin.
-        if (moveText != null) Complete(ref moveText);
-        if (jumpText != null) Complete(ref jumpText);
-        if (attackText != null) Complete(ref attackText);
-        message = CreateText("Message", tutorial, text, 48, Vector2.zero);
+        messageBoard = AddBoard(icon, PixelText.Wrap(text, MessageWidth).Split('\n'));
     }
 
     public void HideMessage()
     {
-        if (message != null) Complete(ref message);
+        if (messageBoard != null) messageBoard.Complete();
+        messageBoard = null;
     }
 
-    void Complete(ref Text text)
+    void OnPotionAppeared(HealthPickup potion)
     {
-        text.color = goldColor;
-        StartCoroutine(FadeAndDestroy(text, fadeTime));
-        text = null;
+        if (potionLearned || potionBoard != null || resultsOpen) return;
+        firstPotion = potion;
+        potionBoard = AddBoard(potionIcon, PixelText.Wrap(potionMessage, MessageWidth).Split('\n'));
     }
 
-    IEnumerator FadeAndDestroy(Text text, float duration)
+    void OnPotionCollected(HealthPickup potion)
     {
-        var group = text.gameObject.AddComponent<CanvasGroup>();
-        for (float t = 0f; t < duration; t += Time.deltaTime)
+        potionLearned = true;
+        if (potionBoard != null) potionBoard.Complete();
+        potionBoard = null;
+    }
+
+    TutorialBoard AddBoard(Sprite icon, params string[] lines)
+    {
+        var board = TutorialBoard.Create(canvas, tutorialBoard, pixelScale, icon, lines);
+        boards.Add(board);
+        StackBoards();
+        return board;
+    }
+
+    // Aynı anda açık levhalar alt alta dizilir.
+    void StackBoards()
+    {
+        boards.RemoveAll(board => board == null);
+        float top = tutorialTop;
+        foreach (var board in boards)
         {
-            // Önce altın rengi görünsün, sonra solsun.
-            group.alpha = 1f - Mathf.InverseLerp(0.3f, 1f, t / duration);
-            text.rectTransform.localScale = Vector3.one * (1f + 0.15f * t / duration);
-            yield return null;
+            board.Top = top;
+            top += board.Height + 8f;
         }
-        Destroy(text.gameObject);
     }
 
     // ---- Göstergeler ----
 
     public void SetWave(int number, int total)
     {
-        waveText.text = $"Wave {number} / {total}";
-        if (bannerText != null) Destroy(bannerText.gameObject);
-        bannerText = CreateText("Wave Banner", canvas, number == total ? "FINAL WAVE" : $"WAVE {number}", 80, new Vector2(0f, 350f));
-        StartCoroutine(FadeAndDestroy(bannerText, 2f));
+        waveText.Content = $"Wave {number}/{total}";
+        if (waveBanner != null) Destroy(waveBanner.gameObject);
+        waveBanner = WoodUi.Text(number == total ? "Final wave" : $"Wave {number}", canvas, Middle, new Vector2(0f, 230f),
+            new Vector2(1600f, 200f), pixelScale * 2f, 0.5f, Color.white, big: true);
+        StartCoroutine(PlayWaveBanner(waveBanner));
+    }
+
+    IEnumerator PlayWaveBanner(PixelText banner)
+    {
+        const float popTime = 0.25f, holdTime = 1.3f, fadeTime = 0.5f;
+        for (float t = 0f; t < popTime + holdTime + fadeTime; t += Time.deltaTime)
+        {
+            if (banner == null) yield break;
+            float pop = Mathf.Clamp01(t / popTime);
+            banner.rectTransform.localScale = Vector3.one * Mathf.Lerp(2f, 1f, 1f - (1f - pop) * (1f - pop));
+            banner.color = new Color(1f, 1f, 1f, Mathf.Min(pop, Mathf.Clamp01((popTime + holdTime + fadeTime - t) / fadeTime)));
+            yield return null;
+        }
+        if (banner != null) Destroy(banner.gameObject);
     }
 
     // ---- Sonuç ekranı ----
 
     public void ShowResults(bool won, int wave, int totalWaves)
     {
-        var panel = CreateRect("Results", canvas);
-        panel.anchorMin = Vector2.zero;
-        panel.anchorMax = Vector2.one;
-        panel.sizeDelta = Vector2.zero;
-        var background = panel.gameObject.AddComponent<Image>();
-        background.color = new Color(0.08f, 0.08f, 0.14f, 0.85f);
-        background.raycastTarget = false;
-        StartCoroutine(RevealResults(panel, won, wave, totalWaves));
+        resultsOpen = true;
+        foreach (var board in boards) if (board != null) board.Dismiss();
+        controlsBoard = messageBoard = potionBoard = null;
+        StartCoroutine(PlayResults(won, wave, totalWaves));
     }
 
-    IEnumerator RevealResults(RectTransform panel, bool won, int wave, int totalWaves)
+    IEnumerator PlayResults(bool won, int wave, int totalWaves)
     {
-        var pause = new WaitForSeconds(0.4f);
-        CreateText("Title", panel, won ? "LEVEL COMPLETE!" : "GAME OVER", 100, new Vector2(0f, 330f)).color = goldColor;
-        yield return pause;
+        var shade = WoodUi.Picture("Shade", canvas, Middle, Vector2.zero, null, 1f);
+        shade.rectTransform.anchorMin = Vector2.zero;
+        shade.rectTransform.anchorMax = Vector2.one;
 
+        float scale = pixelScale * 1.25f;
+        var panel = WoodUi.Board("Results", canvas, Middle, panelBoard, 7, 5, scale);
+        const float dropTime = 0.5f, shakeTime = 0.7f;
+        for (float t = 0f; t < dropTime + shakeTime; t += Time.deltaTime)
+        {
+            float left = Mathf.Clamp01(1f - t / dropTime);
+            float shake = t > dropTime ? WoodUi.Shake(t - dropTime, shakeTime) : 0f;
+            shade.color = new Color(0.08f, 0.08f, 0.14f, 0.6f * (1f - left));
+            panel.anchoredPosition = new Vector2(0f, 1100f * left * left + shake * 14f);
+            panel.localRotation = Quaternion.Euler(0f, 0f, shake * 2f);
+            yield return null;
+        }
+        panel.anchoredPosition = Vector2.zero;
+        panel.localRotation = Quaternion.identity;
+
+        var pause = new WaitForSeconds(0.35f);
+        AddLine(panel, scale, 26f, won ? "Level complete" : "Game over", 0.5f, Color.white, true);
+        yield return pause;
         if (!won)
         {
-            CreateText("Wave", panel, $"You reached wave {wave} of {totalWaves}", 48, new Vector2(0f, 170f));
+            AddLine(panel, scale, 47f, $"You reached wave {wave} of {totalWaves}", 0.5f, WoodUi.Cream);
             yield return pause;
         }
-        AddRow(panel, 70f, $"Hits taken:  {score.Hits}", won, score.HitPoints);
+        AddRow(panel, scale, 62f, $"Hits taken: {score.Hits}", won, score.HitPoints);
         yield return pause;
-        AddRow(panel, 0f, $"Golden skulls:  {score.Skulls}", won, score.SkullPoints);
+        AddRow(panel, scale, 75f, $"Golden skulls: {score.Skulls}", won, score.SkullPoints);
         yield return pause;
-        AddRow(panel, -70f, $"Time:  {score.TimeText}", won, score.TimePoints);
+        AddRow(panel, scale, 88f, $"Time: {score.TimeText}", won, score.TimePoints);
         yield return pause;
-
         if (won)
         {
-            CreateText("Total", panel, $"Score:  {score.Total}", 64, new Vector2(0f, -180f)).color = goldColor;
+            AddLine(panel, scale, 106f, $"Score {score.Total}", 0.5f, Color.white, true);
             yield return pause;
-            CreateText("Rank", panel, $"Rank  {score.Rank}", 90, new Vector2(0f, -285f)).color = goldColor;
+            AddLine(panel, scale, 121f, $"Rank {score.Rank}", 0.5f, Color.white, true);
             yield return pause;
         }
-        CreateText("Restart", panel, "Press R to play again", 40, new Vector2(0f, -420f));
-        resultsShown = true;
+        AddLine(panel, scale, 138f, "Press R to play again", 0.5f, WoodUi.Gold);
+        canRestart = true;
     }
 
-    void AddRow(RectTransform panel, float y, string label, bool showPoints, int points)
+    static void AddRow(RectTransform panel, float scale, float y, string label, bool showPoints, int points)
     {
-        CreateText("Row", panel, showPoints ? $"{label}     +{points}" : label, 48, new Vector2(0f, y));
+        AddLine(panel, scale, y, label, showPoints ? 0f : 0.5f, WoodUi.Cream);
+        if (showPoints) AddLine(panel, scale, y, $"+{points}", 1f, WoodUi.Gold);
+    }
+
+    // y: levhanın üstünden sprite pikseli cinsinden uzaklık.
+    static void AddLine(RectTransform panel, float scale, float y, string content, float alignment, Color color, bool big = false)
+    {
+        var size = new Vector2(panel.sizeDelta.x - 48f * scale, 14f * scale);
+        WoodUi.Text(content, panel, new Vector2(0.5f, 1f), new Vector2(0f, -y * scale), size, scale, alignment, color,
+            big ? Color.clear : WoodUi.Ink, big);
     }
 
     static bool RestartPressed()
@@ -183,47 +279,18 @@ public class GameUi : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
         canvas = (RectTransform)go.transform;
 
-        tutorial = CreateRect("Tutorial", canvas);
-        waveText = CreateText("Wave", canvas, "", 40, new Vector2(0f, -45f));
-        Anchor(waveText, new Vector2(0.5f, 1f), TextAnchor.MiddleCenter);
-        statsText = CreateText("Stats", canvas, "", 36, new Vector2(-40f, -45f));
-        Anchor(statsText, new Vector2(1f, 1f), TextAnchor.MiddleRight);
-    }
+        // Üst ortada dalga şeridi.
+        float tile = WoodUi.Tile * pixelScale;
+        var top = new Vector2(0.5f, 1f);
+        for (int i = 0; i < ribbon.Length; i++)
+            WoodUi.Picture("Ribbon", canvas, top, new Vector2((i - (ribbon.Length - 1) / 2f) * tile, -64f), ribbon[i], pixelScale);
+        waveText = WoodUi.Text("", canvas, top, new Vector2(0f, -64f + pixelScale * 1.5f), new Vector2(tile * 3f, tile), pixelScale, 0.5f, WoodUi.Ink);
 
-    static void Anchor(Text text, Vector2 corner, TextAnchor alignment)
-    {
-        var rect = text.rectTransform;
-        rect.anchorMin = rect.anchorMax = corner;
-        rect.pivot = new Vector2(corner.x, 0.5f);
-        text.alignment = alignment;
-    }
-
-    static RectTransform CreateRect(string objectName, Transform parent)
-    {
-        var rect = new GameObject(objectName, typeof(RectTransform)).GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        return rect;
-    }
-
-    Text CreateText(string objectName, Transform parent, string content, int size, Vector2 position)
-    {
-        var rect = CreateRect(objectName, parent);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = new Vector2(1400f, size * 1.5f);
-        var text = rect.gameObject.AddComponent<Text>();
-        text.font = font;
-        text.fontSize = size;
-        text.fontStyle = FontStyle.Bold;
-        text.alignment = TextAnchor.MiddleCenter;
-        text.horizontalOverflow = HorizontalWrapMode.Overflow;
-        text.verticalOverflow = VerticalWrapMode.Overflow;
-        text.color = textColor;
-        text.raycastTarget = false;
-        text.text = content;
-        // Açık renkli gökyüzü önünde de okunsun.
-        var outline = rect.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0.1f, 0.1f, 0.18f, 0.9f);
-        outline.effectDistance = new Vector2(3f, -3f);
-        return text;
+        // Sağ üstte kafatası ve süre levhası.
+        var stats = WoodUi.Board("Stats", canvas, Vector2.one, panelBoard, 4, 1, pixelScale);
+        stats.anchoredPosition = new Vector2(-stats.sizeDelta.x / 2f - 4f, -stats.sizeDelta.y / 2f - 8f);
+        var textArea = new Vector2(stats.sizeDelta.x - 40f * pixelScale, tile);
+        skullText = WoodUi.Text("", stats, Middle, Vector2.zero, textArea, pixelScale, 0f, WoodUi.Gold, WoodUi.Ink);
+        timeText = WoodUi.Text("", stats, Middle, Vector2.zero, textArea, pixelScale, 1f, WoodUi.Cream, WoodUi.Ink);
     }
 }

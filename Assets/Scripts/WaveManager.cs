@@ -138,7 +138,7 @@ public class WaveManager : MonoBehaviour
     void StartWave(Wave wave)
     {
         if (wave.showControls) ui.ShowControls();
-        if (!string.IsNullOrEmpty(wave.message)) ui.ShowMessage(wave.message);
+        if (!string.IsNullOrEmpty(wave.message)) ui.ShowMessage(wave.message, wave.skulls > 0 ? skullPrefab.idleSprites[0] : null);
 
         SpawnAnchors(wave.anchors);
         if (wave.cannon) DropCannon();
