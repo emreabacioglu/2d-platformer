@@ -66,6 +66,7 @@ public class WaveManager : MonoBehaviour
     ScoreTracker score;
     GameUi ui;
     PlayerHealth player;
+    RoomEntrance entrance;
     int enemiesLeft;
     int waveNumber;
     int anchorsPlaced;
@@ -107,11 +108,24 @@ public class WaveManager : MonoBehaviour
     {
         EnemyBase.Died -= OnEnemyDied;
         if (player != null) player.Died -= OnPlayerDied;
+        if (entrance != null) entrance.Entered -= OnRoomEntered;
     }
 
     void OnEnemyDied(EnemyBase enemy) => enemiesLeft--;
 
-    void Start() => StartCoroutine(RunLevel());
+    // Sahnede bir oda girişi varsa dalgalar oyuncu oradan geçince başlar; yoksa (Level1) hemen başlar.
+    void Start()
+    {
+        entrance = FindAnyObjectByType<RoomEntrance>();
+        if (entrance != null) entrance.Entered += OnRoomEntered;
+        else StartCoroutine(RunLevel());
+    }
+
+    void OnRoomEntered()
+    {
+        entrance.Entered -= OnRoomEntered;
+        StartCoroutine(RunLevel());
+    }
 
     IEnumerator RunLevel()
     {
