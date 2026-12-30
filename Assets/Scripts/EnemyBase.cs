@@ -13,7 +13,7 @@ public abstract class EnemyBase : MonoBehaviour
     protected enum State { Move, Telegraph, Attack, Recover, Hurt }
 
     [Header("Can")]
-    [Min(1)] public int maxHealth = 10;
+    [Min(1)] public int maxHealth = 5;
     [Tooltip("Hasar alınca sersemleme süresi (hasar animasyonu 0.4 sn)")]
     public float hurtTime = 0.4f;
 
@@ -41,11 +41,6 @@ public abstract class EnemyBase : MonoBehaviour
     [Tooltip("Saniyedeki titreme sayısı")]
     public float jiggleFrequency = 15f;
 
-    [Header("Üstüne zıplama")]
-    public bool canBeStomped = true;
-    public float stompBounce = 10f;
-    public int stompDamage = 1;
-
     public int CurrentHealth { get; private set; }
 
     /// <summary>Herhangi bir düşman öldüğünde çağrılır.</summary>
@@ -70,7 +65,6 @@ public abstract class EnemyBase : MonoBehaviour
     Color normalColor = Color.white;
     float jumpTimer;
     float recoveryLeft;
-    float stompGraceTimer;
     bool dead;
     int runAnimation, telegraphAnimation, attackAnimation, recoverAnimation, hitAnimation;
 
@@ -87,7 +81,7 @@ public abstract class EnemyBase : MonoBehaviour
     protected abstract void BeginAttack(float direction);
     /// <summary>Saldırı sürerken her fizik adımında çağrılır; bitince EndAttack çağrılmalı.</summary>
     protected abstract void UpdateAttack();
-    /// <summary>Oyuncuya (üstüne zıplama dışında) değdiği her fizik adımında çağrılır; kendiliğinden hasar vermez.</summary>
+    /// <summary>Oyuncuya değdiği her fizik adımında çağrılır; kendiliğinden hasar vermez.</summary>
     protected virtual void OnTouchPlayer() { }
 
     protected static readonly List<EnemyBase> Active = new List<EnemyBase>();
@@ -180,7 +174,6 @@ public abstract class EnemyBase : MonoBehaviour
         stateTimer -= Time.fixedDeltaTime;
         cooldownTimer -= Time.fixedDeltaTime;
         jumpTimer -= Time.fixedDeltaTime;
-        stompGraceTimer -= Time.fixedDeltaTime;
         TrackPlayerNode();
         if (Chaser == null) PickChaser(null);
 
@@ -374,19 +367,8 @@ public abstract class EnemyBase : MonoBehaviour
 
     void CheckPlayerContact()
     {
-        if (stompGraceTimer > 0f || !HasTarget || !col.bounds.Intersects(playerCol.bounds)) return;
-
-        bool fromAbove = playerCol.attachedRigidbody.linearVelocity.y < -0.1f &&
-                         playerCol.bounds.min.y > col.bounds.center.y;
-        if (canBeStomped && fromAbove)
-        {
-            if (player.TryGetComponent(out PlayerController pc)) pc.Bounce(stompBounce);
-            // Oyuncu yukarı sekerken hücumdan hasar almasın.
-            stompGraceTimer = 0.3f;
-            GameSounds.Play(GameSounds.Library?.stomp);
-            TakeHit(stompDamage);
-        }
-        else OnTouchPlayer();
+        if (!HasTarget || !col.bounds.Intersects(playerCol.bounds)) return;
+        OnTouchPlayer();
     }
 
     public void TakeHit(int amount)

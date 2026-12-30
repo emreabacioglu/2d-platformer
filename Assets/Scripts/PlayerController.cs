@@ -180,8 +180,6 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    public void Bounce(float force) => rb.linearVelocity = new Vector2(rb.linearVelocity.x, force);
-
     public float ReadHorizontal()
     {
 #if ENABLE_INPUT_SYSTEM

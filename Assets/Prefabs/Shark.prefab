@@ -32,7 +32,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18f611e456188bb45b93d19dfa29953f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SharkEnemy
-  maxHealth: 10
+  maxHealth: 5
   hurtTime: 0.4
   moveSpeed: 3
   acceleration: 20
@@ -47,9 +47,6 @@ MonoBehaviour:
   jiggleAmount: 0.05
   jiggleFrequency: 15
   damage: 1
-  canBeStomped: 1
-  stompBounce: 10
-  stompDamage: 1
   chargeRange: 4
   chargeSpeed: 9
   chargeDuration: 0.6
