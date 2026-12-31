@@ -203,6 +203,7 @@ MonoBehaviour:
   skullPrefab: {fileID: 5800000000000002, guid: 0d0a787d129f71266e4acbfae5d69aab, type: 3}
   anchorPrefab: {fileID: 5500000000000012, guid: cda59d665f886ac343c119a7aba6282c, type: 3}
   cannonPrefab: {fileID: 5700000000000012, guid: 67a8c3315c8f023ab45b84e0cd5a02f1, type: 3}
+  bossPrefab: {fileID: 5200000000000002, guid: 1a723aa2968f40ba9a694b107315f6b6, type: 3}
 --- !u!4 &5400000000000005
 Transform:
   m_ObjectHideFlags: 0

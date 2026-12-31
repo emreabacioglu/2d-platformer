@@ -19,12 +19,12 @@ public static class RoomCorridorSetup
     const string EndName = "Corridor End";
     const string DoorName = "Exit Door";
 
-    // Her odanın koridor sonunda yüklenecek sahne. null: koridor kurulur ama sonunda sahne geçişi olmaz
-    // (Room2'nin sonu, gemi Step 7'de gelecek).
+    // Her odanın koridor sonunda yüklenecek sahne. null: koridor kurulur ama sonunda sahne geçişi olmaz.
+    // Room3 (boss adası) koridorsuzdur, bu araçla kurulmaz.
     static readonly Dictionary<string, string> NextScenes = new Dictionary<string, string>
     {
         { "Room1", "Room2" },
-        { "Room2", null },
+        { "Room2", "Room3" },
     };
 
     const string Art = "Assets/Art/TreasureHunters/Palm Tree Island/Sprites/Terrain/Tiles/Terrain (32x32)_";

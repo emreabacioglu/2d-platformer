@@ -12,7 +12,7 @@ public class Chest : MonoBehaviour
     public Sprite[] openSprites;
     [Tooltip("Her karenin ekranda kalma süresi")]
     public float frameTime = 0.1f;
-    [Tooltip("Sandık açılınca açılacak çıkış kapısı")]
+    [Tooltip("Sandık açılınca açılacak çıkış kapısı (boss adasında boş bırakılır)")]
     public Door exitDoor;
     [Tooltip("Belirirken büyüyerek gelme süresi")]
     public float appearTime = 0.35f;
@@ -25,6 +25,9 @@ public class Chest : MonoBehaviour
     BoxCollider2D box;
     bool appeared;
     bool opened;
+
+    /// <summary>Oyuncu sandığı açtı ve açılma animasyonu bitti.</summary>
+    public bool Opened { get; private set; }
 
     void Awake()
     {
@@ -89,6 +92,7 @@ public class Chest : MonoBehaviour
         // Kapı kalkandan sonra açılır ki oyuncu onu almadan çıkamasın.
         if (givesShield && !RunState.Instance.HasShield) yield return GiveShield(player);
         if (exitDoor != null) exitDoor.Open();
+        Opened = true;
     }
 
     // Kalkan sandıktan yükselir, kısa süre bekler ve oyuncuya uçar.

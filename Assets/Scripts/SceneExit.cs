@@ -19,7 +19,13 @@ public class SceneExit : MonoBehaviour
     void OnTriggerEnter2D(Collider2D other)
     {
         var player = other.GetComponentInParent<PlayerHealth>();
-        if (loading || player == null) return;
+        if (player != null) Leave(player);
+    }
+
+    /// <summary>Oyuncunun canını ve puanını kaydedip sonraki sahneyi yükler; yalnızca bir kez çalışır.</summary>
+    public void Leave(PlayerHealth player)
+    {
+        if (loading) return;
         if (!Application.CanStreamedLevelBeLoaded(nextScene))
         {
             Debug.LogError($"Scene '{nextScene}' can't be loaded: check the name and that it is in the build list.");

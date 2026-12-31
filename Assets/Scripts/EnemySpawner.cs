@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -33,9 +34,26 @@ public class EnemySpawner : MonoBehaviour
             Instantiate(healthPickupPrefab, position, Quaternion.identity);
     }
 
-    public IEnumerator Spawn(EnemyBase prefab)
+    /// <summary>Can iksirlerini zemin dışındaki rastgele platformlara, mümkünse her birini ayrı platforma bırakır.</summary>
+    public void DropPotions(int count)
     {
-        Vector3 position = PickPosition();
+        if (healthPickupPrefab == null) return;
+        var spots = new List<PlatformNode>(PlatformNode.Nodes);
+        spots.Sort((a, b) => a.SurfaceY.CompareTo(b.SurfaceY));
+        if (spots.Count > 1) spots.RemoveAt(0); // En alttaki zemindir.
+        if (spots.Count == 0) return;
+        int first = Random.Range(0, spots.Count);
+        for (int i = 0; i < count; i++)
+        {
+            var node = spots[(first + i) % spots.Count];
+            Instantiate(healthPickupPrefab, node.transform.position + Vector3.up * 0.5f, Quaternion.identity);
+        }
+    }
+
+    /// <param name="at">Verilmezse oyuncudan uzak rastgele bir yer seçilir.</param>
+    public IEnumerator Spawn(EnemyBase prefab, Vector3? at = null)
+    {
+        Vector3 position = at ?? PickPosition();
         SpawnPreview.Show(prefab, position, spawnColor, warningTime);
         for (float t = 0f; t < warningTime; t += 0.15f)
         {

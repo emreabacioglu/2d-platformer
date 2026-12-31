@@ -186,8 +186,19 @@ public class GameUi : MonoBehaviour
     public void SetWave(int number, int total)
     {
         waveText.Content = $"Wave {number}/{total}";
+        ShowBanner(number == total ? "Final wave" : $"Wave {number}");
+    }
+
+    public void SetBoss()
+    {
+        waveText.Content = "Boss";
+        ShowBanner("Boss fight");
+    }
+
+    void ShowBanner(string text)
+    {
         if (waveBanner != null) Destroy(waveBanner.gameObject);
-        waveBanner = WoodUi.Text(number == total ? "Final wave" : $"Wave {number}", canvas, Middle, new Vector2(0f, 230f),
+        waveBanner = WoodUi.Text(text, canvas, Middle, new Vector2(0f, 230f),
             new Vector2(1600f, 200f), pixelScale * 2f, 0.5f, Color.white, big: true);
         StartCoroutine(PlayWaveBanner(waveBanner));
     }

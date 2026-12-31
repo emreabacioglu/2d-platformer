@@ -90,6 +90,8 @@ public abstract class EnemyBase : MonoBehaviour
     protected abstract void UpdateAttack();
     /// <summary>Oyuncuya değdiği her fizik adımında çağrılır; kendiliğinden hasar vermez.</summary>
     protected virtual void OnTouchPlayer() { }
+    /// <summary>Öldüğü anda bir kez çağrılır; alt sınıf kendi ölüm efektini ekleyebilir.</summary>
+    protected virtual void OnDied() { }
 
     protected static readonly List<EnemyBase> Active = new List<EnemyBase>();
     static readonly Dictionary<Type, EnemyBase> Chasers = new Dictionary<Type, EnemyBase>();
@@ -419,6 +421,7 @@ public abstract class EnemyBase : MonoBehaviour
             Destroy(gameObject, 0.6f);
         }
         else Destroy(gameObject);
+        OnDied();
     }
 
     protected static bool HasParam(Animator an, int hash)

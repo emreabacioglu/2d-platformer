@@ -9,7 +9,8 @@ using UnityEngine.SceneManagement;
 /// <summary>
 /// Bölümün akışı: dalgaları sırayla başlatır, hepsi bitince ya da oyuncu ölünce sonucu gösterir.
 /// Sahnede bir sandık varsa (oda sahneleri) bölüm sonunda sonuç ekranı yerine sandık çıkar.
-/// Sonraki odaya çıkışı (SceneExit) olmayan oda son odadır: sandıktan sonra koridorda ilerleyince final sahnesi oynar.
+/// Sonraki odaya çıkışı (SceneExit) olmayan oda son odadır (Room3, boss adası): varsa dalgalardan sonra boss gelir,
+/// boss yenilince çıkan sandık açılınca final sahnesi oynar.
 /// Oda sahnelerinde oyuncu ölünce sonuç ekranı çıkmaz; oda, oyuncu en yüksek canının yarısıyla baştan başlar.
 /// Tuzaklar çıktıkları dalgadan bölümün sonuna kadar kalır.
 /// Bir dalga, bütün düşmanları ölünce ve bütün kafatasları toplanınca (ya da kaybolunca) biter.
@@ -55,10 +56,20 @@ public class WaveManager : MonoBehaviour
     public float spawnInterval = 0.5f;
     [Tooltip("Sahneye elle konmuş düşman, tuzak ve kafataslarını oyun başlarken kaldırır")]
     public bool clearPlacedObjects = true;
-    [Tooltip("Son odada, çıkış kapısından bu kadar uzaklaşınca final sahnesi başlar (yalnızca sonraki odası olmayan odada)")]
-    public float endingDistance = 11f;
-    [Tooltip("Sunum için: son odada bu tuş bütün dalgaları bitmiş sayar ve sandığı çıkarır. None seçilirse kapanır.")]
+    [Tooltip("Son odada sandık açıldıktan sonra final sahnesi başlayana kadar geçen süre")]
+    public float endingDelay = 1f;
+    [Tooltip("Sunum için: boss'tan önceki odada bu tuş her basışta o anki dalgayı atlar, son dalgadan sonra sandık çıkar; boss odasında boss'u atlar. None seçilirse kapanır.")]
     public Key skipKey = Key.K;
+    [Tooltip("Sunum için: boss'tan önceki odada bu tuş doğrudan boss odasına geçirir. None seçilirse kapanır.")]
+    public Key bossKey = Key.B;
+
+    [Header("Boss (yalnızca son odada)")]
+    [Tooltip("Boss'un sahnesi; atlama tuşları yalnızca bu sahnede ve buraya açılan odada çalışır")]
+    public string bossScene = "Room3";
+    [Tooltip("Boş bırakılırsa boss gelmez, dalgalardan sonra sandık çıkar")]
+    public EnemyBase bossPrefab;
+    [Tooltip("Boss gelirken platformlarda çıkan can iksiri sayısı")]
+    [Min(0)] public int bossPotions = 2;
 
     [Header("Prefablar")]
     public EnemyBase sharkPrefab;
@@ -79,10 +90,12 @@ public class WaveManager : MonoBehaviour
     PlayerHealth player;
     RoomEntrance entrance;
     Chest chest;
+    SceneExit exit;
     int enemiesLeft;
     int waveNumber;
     int anchorsPlaced;
     bool finished;
+    bool bossStarted;
     readonly List<Collectible> skulls = new List<Collectible>();
     readonly List<GameObject> traps = new List<GameObject>();
 
@@ -130,6 +143,7 @@ public class WaveManager : MonoBehaviour
     {
         entrance = FindAnyObjectByType<RoomEntrance>();
         chest = FindAnyObjectByType<Chest>();
+        exit = FindAnyObjectByType<SceneExit>();
         if (entrance != null) entrance.Entered += OnRoomEntered;
         else StartCoroutine(RunLevel());
     }
@@ -143,34 +157,65 @@ public class WaveManager : MonoBehaviour
     void Update()
     {
         var keyboard = Keyboard.current;
-        if (skipKey == Key.None || keyboard == null || !keyboard[skipKey].wasPressedThisFrame) return;
-        // Yalnızca son odada çalışır (sandığı olan ama sonraki odaya çıkışı olmayan oda).
-        if (finished || chest == null || player == null || player.IsDead || FindAnyObjectByType<SceneExit>() != null) return;
-        SkipToEnd();
+        if (keyboard == null) return;
+        // K, oyuncu odaya girip dalgalar başlayınca çalışır (süre o zaman işlemeye başlar); B girmeden de çalışır.
+        bool skipOne = Pressed(keyboard, skipKey) && score.Running;
+        bool toBoss = Pressed(keyboard, bossKey) && LeadsToBoss;
+        if (!skipOne && !toBoss || player == null || player.IsDead) return;
+        if (toBoss)
+        {
+            ClearWave();
+            ClearTraps(); // Ekran kapanırken çapa oyuncuyu öldürmesin.
+            exit.Leave(player);
+        }
+        else if (!finished && (LeadsToBoss || IsLastRoom))
+        {
+            ClearWave();
+            StartCoroutine(NextStep());
+        }
     }
 
-    // Kalan dalgaları atlar; sandık, çıkış ve final sahnesi normaldeki gibi devam eder.
-    void SkipToEnd()
+    static bool Pressed(Keyboard keyboard, Key key) => key != Key.None && keyboard[key].wasPressedThisFrame;
+
+    // Sandığı olan ama sonraki odaya çıkışı olmayan oda.
+    bool IsLastRoom => chest != null && exit == null;
+    bool LeadsToBoss => exit != null && exit.nextScene == bossScene;
+    bool HasBoss => IsLastRoom && bossPrefab != null;
+
+    // Sıradaki adım: dalga, dalgalar bittiyse boss, boss geldiyse (ya da yoksa) sandık.
+    IEnumerator NextStep()
+    {
+        if (bossStarted) return FinishLevel();
+        if (waveNumber < waves.Count) return RunWaves();
+        return HasBoss ? BossAndFinish() : FinishLevel();
+    }
+
+    // O anki dalgayı (ya da boss'u) kaldırır; bölümün devamını çağıran başlatır. Tuzaklar kalır.
+    void ClearWave()
     {
         if (entrance != null) entrance.Entered -= OnRoomEntered; // Odaya girmeden basıldıysa dalgalar sonradan başlamasın.
         StopAllCoroutines(); // Dalga akışı ve doğmak üzere olan düşmanlar.
         RunState.Instance.MarkSkipped();
         Clear<EnemyBase>();
+        Clear<SpawnPreview>();
         Clear<Collectible>();
+        ClearProjectiles();
         EndWave();
-        waveNumber = waves.Count;
-        ui.SetWave(waveNumber, waves.Count);
-        StartCoroutine(FinishLevel());
     }
 
     IEnumerator RunLevel()
     {
         score.Running = true;
         yield return new WaitForSeconds(firstWaveDelay);
+        yield return RunWaves();
+    }
 
-        foreach (var wave in waves)
+    // Dalgaları kalınan yerden sırayla oynatır, sonra boss'a ya da bölüm sonuna geçer.
+    IEnumerator RunWaves()
+    {
+        while (waveNumber < waves.Count)
         {
-            waveNumber++;
+            var wave = waves[waveNumber++];
             ui.SetWave(waveNumber, waves.Count);
             GameSounds.Play(GameSounds.Library?.waveStart);
             StartWave(wave);
@@ -178,7 +223,41 @@ public class WaveManager : MonoBehaviour
             EndWave();
             if (waveNumber < waves.Count) yield return new WaitForSeconds(timeBetweenWaves);
         }
+        if (HasBoss)
+        {
+            if (waves.Count > 0) yield return new WaitForSeconds(timeBetweenWaves);
+            yield return BossAndFinish();
+        }
+        else yield return FinishLevel();
+    }
+
+    IEnumerator BossAndFinish()
+    {
+        bossStarted = true;
+        ClearTraps(); // Boss dövüşünde çapa ve top olmaz.
+        ClearProjectiles();
+        ui.SetBoss();
+        GameSounds.Play(GameSounds.Library?.waveStart);
+        spawner.DropPotions(bossPotions);
+
+        enemiesLeft = 1;
+        yield return spawner.Spawn(bossPrefab, BossPosition());
+        yield return new WaitUntil(() => enemiesLeft <= 0);
         yield return FinishLevel();
+    }
+
+    // Zeminin oyuncuya uzak yarısında, ayakları yere değecek yükseklikte.
+    Vector3 BossPosition()
+    {
+        var nodes = NodesByHeight();
+        if (nodes.Count == 0) return Vector3.zero;
+        var ground = nodes[nodes.Count - 1];
+        bool playerOnRight = player != null && player.transform.position.x > ground.transform.position.x;
+        float x = ground.transform.position.x + (playerOnRight ? -0.5f : 0.5f) * ground.halfWidth;
+        float feet = 0f;
+        if (bossPrefab.TryGetComponent(out BoxCollider2D box))
+            feet = (box.size.y / 2f - box.offset.y) * bossPrefab.transform.localScale.y;
+        return new Vector3(x, ground.SurfaceY + feet + 0.02f, 0f);
     }
 
     IEnumerator FinishLevel()
@@ -194,19 +273,14 @@ public class WaveManager : MonoBehaviour
             yield break;
         }
         chest.Appear();
-        if (FindAnyObjectByType<SceneExit>() == null) yield return PlayEnding();
+        if (IsLastRoom) yield return PlayEnding();
     }
 
-    // Son oda: oyuncu sandığı açıp çıkış koridorunda ilerleyince final sahnesi başlar.
+    // Son oda: oyuncu sandığı açınca final sahnesi başlar.
     IEnumerator PlayEnding()
     {
-        if (chest.exitDoor == null || player == null)
-        {
-            Debug.LogWarning("Final sahnesi başlayamıyor: sandığın Exit Door alanı ya da oyuncu eksik.");
-            yield break;
-        }
-        float endingX = chest.exitDoor.transform.position.x + endingDistance;
-        yield return new WaitUntil(() => player.transform.position.x > endingX);
+        yield return new WaitUntil(() => chest.Opened);
+        yield return new WaitForSeconds(endingDelay);
         if (!EndingScreen.Play(score, player)) ui.ShowResults(true, waveNumber, waves.Count);
     }
 

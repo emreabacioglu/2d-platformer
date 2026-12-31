@@ -14,6 +14,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Room2.unity
     guid: 778d887369d5a420393ab02cb644646e
+  - enabled: 1
+    path: Assets/Scenes/Room3.unity
+    guid: 40b2e65f6236fe54b911817a1c5e1c0c
   - enabled: 0
     path: Assets/Scenes/SampleScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
