@@ -4,14 +4,13 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Bölümün akışı: dalgaları sırayla başlatır, hepsi bitince ya da oyuncu ölünce sonucu gösterir.
 /// Sahnede bir sandık varsa (oda sahneleri) bölüm sonunda sonuç ekranı yerine sandık çıkar.
 /// Sonraki odaya çıkışı (SceneExit) olmayan oda son odadır (Room3, boss adası): varsa dalgalardan sonra boss gelir,
 /// boss yenilince çıkan sandık açılınca final sahnesi oynar.
-/// Oda sahnelerinde oyuncu ölünce sonuç ekranı çıkmaz; oda, oyuncu en yüksek canının yarısıyla baştan başlar.
+/// Oda sahnelerinde oyuncu ölünce sonuç levhası çıkmaz; GameOverScreen gösterilir ve ana menüye dönülür.
 /// Tuzaklar çıktıkları dalgadan bölümün sonuna kadar kalır.
 /// Bir dalga, bütün düşmanları ölünce ve bütün kafatasları toplanınca (ya da kaybolunca) biter.
 /// </summary>
@@ -58,13 +57,13 @@ public class WaveManager : MonoBehaviour
     public bool clearPlacedObjects = true;
     [Tooltip("Son odada sandık açıldıktan sonra final sahnesi başlayana kadar geçen süre")]
     public float endingDelay = 1f;
-    [Tooltip("Sunum için: boss'tan önceki odada bu tuş her basışta o anki dalgayı atlar, son dalgadan sonra sandık çıkar; boss odasında boss'u atlar. None seçilirse kapanır.")]
+    [Tooltip("Sunum için: odalarda bu tuş her basışta o anki dalgayı atlar, son dalgadan sonra sandık çıkar; boss odasında boss'u atlar. None seçilirse kapanır.")]
     public Key skipKey = Key.K;
     [Tooltip("Sunum için: boss'tan önceki odada bu tuş doğrudan boss odasına geçirir. None seçilirse kapanır.")]
     public Key bossKey = Key.B;
 
     [Header("Boss (yalnızca son odada)")]
-    [Tooltip("Boss'un sahnesi; atlama tuşları yalnızca bu sahnede ve buraya açılan odada çalışır")]
+    [Tooltip("Boss'un sahnesi; boss'a geçiren tuş yalnızca buraya açılan odada çalışır")]
     public string bossScene = "Room3";
     [Tooltip("Boş bırakılırsa boss gelmez, dalgalardan sonra sandık çıkar")]
     public EnemyBase bossPrefab;
@@ -168,7 +167,7 @@ public class WaveManager : MonoBehaviour
             ClearTraps(); // Ekran kapanırken çapa oyuncuyu öldürmesin.
             exit.Leave(player);
         }
-        else if (!finished && (LeadsToBoss || IsLastRoom))
+        else if (!finished && chest != null) // Sandığı olan her odada; Level1'de çalışmaz.
         {
             ClearWave();
             StartCoroutine(NextStep());
@@ -339,12 +338,12 @@ public class WaveManager : MonoBehaviour
     void OnPlayerDied()
     {
         // Level1'de bölüm bittikten sonra havadaki bir mermi sonucu değiştirmesin.
-        // Odalarda ise oyuncu ölü kalıp takılmasın diye her ölüm odayı yeniden başlatır.
+        // Odalarda ise oyuncu ölü kalıp takılmasın diye her ölüm oyunu bitirir.
         if (finished && !IsRoom) return;
         StopAllCoroutines();
         score.Running = false;
         ui.HideMessage();
-        StartCoroutine(IsRoom ? RestartRoom() : GameOver());
+        StartCoroutine(IsRoom ? RoomGameOver() : GameOver());
     }
 
     IEnumerator GameOver()
@@ -353,20 +352,11 @@ public class WaveManager : MonoBehaviour
         ui.ShowResults(false, waveNumber, waves.Count);
     }
 
-    // Ölüm animasyonundan sonra oda sahnesi baştan yüklenir; oyuncu en yüksek canının yarısıyla (yukarı yuvarlanır) döner.
-    IEnumerator RestartRoom()
+    // Ölüm animasyonundan sonra "Game over" ekranı çıkar ve oyun ana menüye döner.
+    IEnumerator RoomGameOver()
     {
         yield return new WaitForSeconds(player.deathDelay);
-        score.SaveFailedAttempt();
-        RunState.Instance.SaveHealth(player.maxHealth, (player.maxHealth + 1) / 2);
-
-        var scene = SceneManager.GetActiveScene();
-#if UNITY_EDITOR
-        // Sahne build listesinde olmasa da editörde çalışsın.
-        UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
-#else
-        SceneManager.LoadScene(scene.buildIndex);
-#endif
+        GameOverScreen.Play();
     }
 
     // ---- Yerleştirme ----

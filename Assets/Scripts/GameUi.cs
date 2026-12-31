@@ -28,6 +28,8 @@ public class GameUi : MonoBehaviour
     [Header("Can iksiri öğreticisi")]
     public Sprite potionIcon;
     public string potionMessage = "Fallen enemies can drop health potions!";
+    [Tooltip("Boss dövüşünde yukarıdakinin yerine geçer; orada iksirler tahtaların üstünde çıkar")]
+    public string bossPotionMessage = "Grab the health potions on the planks!";
 
     const float BoardGap = 8f;
     const float PotionBoardRight = 6.2f; // İksir levhasının sağ kenarı (levha parçası cinsinden, sol boşluk dahil).
@@ -192,6 +194,7 @@ public class GameUi : MonoBehaviour
     public void SetBoss()
     {
         waveText.Content = "Boss";
+        potionMessage = bossPotionMessage;
         ShowBanner("Boss fight");
     }
 

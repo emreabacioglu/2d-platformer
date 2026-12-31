@@ -38,12 +38,6 @@ public class ScoreTracker : MonoBehaviour
     /// <summary>Oda bitip oyuncu çıkarken sayılanları koşunun toplamına ekler.</summary>
     public void SaveRoom() => RunState.Instance.AddScore(Hits, Skulls, SkullPoints, Elapsed);
 
-    /// <summary>
-    /// Oyuncu ölüp oda baştan başlarken çağrılır. Darbeler ve süre toplama eklenir ki ölmek puan kazandırmasın;
-    /// kafatasları eklenmez, çünkü odada yeniden çıkarlar.
-    /// </summary>
-    public void SaveFailedAttempt() => RunState.Instance.AddScore(Hits, 0, 0, Elapsed);
-
     PlayerHealth player;
 
     void Awake() => player = FindAnyObjectByType<PlayerHealth>();

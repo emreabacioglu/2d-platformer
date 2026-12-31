@@ -56,7 +56,7 @@ public class RunState : MonoBehaviour
         HasHealth = true;
     }
 
-    /// <summary>Bir odanın (ya da ölümle biten bir denemenin) sayılarını koşunun toplamına ekler.</summary>
+    /// <summary>Bir odanın sayılarını koşunun toplamına ekler.</summary>
     public void AddScore(int hits, int skulls, int skullPoints, float elapsed)
     {
         Hits += hits;

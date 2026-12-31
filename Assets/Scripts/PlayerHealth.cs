@@ -54,6 +54,7 @@ public class PlayerHealth : MonoBehaviour
             run.InitHealth(maxHealth, CurrentHealth);
         }
         if (run.HasShield) shield = gameObject.AddComponent<PlayerShield>();
+        gameObject.AddComponent<LowHealthTint>();
     }
 
     /// <summary>Sandıktan çıkan kalkanı verir; zaten varsa bir şey yapmaz.</summary>

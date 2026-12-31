@@ -57,6 +57,7 @@ public class Door : MonoBehaviour
     {
         yield return PlayFrames(openingSprites);
         blocker.enabled = false;
+        ExitArrow.Show(transform); // Oyuncuya çıkışı gösterir.
     }
 
     IEnumerator PlayFrames(Sprite[] frames)

@@ -83,7 +83,7 @@ public class ScreenGlow : MonoBehaviour
     }
 
     // Ortası saydam, kenarlara doğru beyazlaşan görüntü.
-    static Texture2D EdgeTexture()
+    public static Texture2D EdgeTexture()
     {
         if (edgeTexture == null)
             edgeTexture = CreateTexture(128, 72, (x, y) =>
